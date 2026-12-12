@@ -1769,6 +1769,10 @@ func isQuotedLiteral(raw string) bool {
 	return len(r) >= 2 && (r[0] == '"' || r[0] == '\'') && r[len(r)-1] == r[0]
 }
 
+// dataTableCallToken matches a value written as a function call,
+// name(...), as opposed to JSON, a quoted string or a bare word.
+var dataTableCallToken = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*\s*\(.*\)$`)
+
 func convertDataTableValue(eng *Engine, raw string, kt types.KQLType) (interface{}, error) {
 	// Try ParseExpr + evalExpr first for a function-call-shaped literal
 	// -- datetime(...), timespan(...), dynamic({...}), ago(1h), and
@@ -1817,11 +1821,27 @@ func convertDataTableValue(eng *Engine, raw string, kt types.KQLType) (interface
 	}
 	looksLikeQuotedString := len(raw) > 0 && (raw[0] == '"' || raw[0] == '\'')
 	looksLikeFuncCall := strings.Contains(raw, "(")
+	isCallToken := dataTableCallToken.MatchString(raw)
 	if kt == types.TypeDynamic || (!looksLikeQuotedString && looksLikeFuncCall) {
-		if expr, err := parser.ParseExpr(raw); err == nil {
-			if val, err := evalExpr(eng, expr, &types.Schema{}, types.Row{}); err == nil {
+		expr, perr := parser.ParseExpr(raw)
+		if perr == nil {
+			val, eerr := evalExpr(eng, expr, &types.Schema{}, types.Row{})
+			if eerr == nil {
 				return val, nil
 			}
+			// A token written as a call -- name(...) -- that does not
+			// evaluate must fail here. Falling through to ParseValue
+			// stored the call's own text: in a dynamic column,
+			// pack_json("method","x") became the string
+			// "pack_json(\"method\",\"x\")" with no error anywhere,
+			// found 2026-12-12 when small models wrote Validations.Way
+			// that way and every Way.method lookup came back empty.
+			// JSON and bare words keep the fall-through below.
+			if isCallToken {
+				return nil, fmt.Errorf("%s is not a constant: %w (use a literal such as dynamic({...}))", raw, eerr)
+			}
+		} else if isCallToken {
+			return nil, fmt.Errorf("%s is not a constant: %w", raw, perr)
 		}
 	}
 

@@ -359,6 +359,23 @@ func TestDatatableDatetimeNotEpochZero(t *testing.T) {
 // including the quoted-string regression that same fix's first,
 // overly-broad version introduced and TestDatatableDatetimeNotEpochZero
 // (immediately above) caught.
+// TestDatatableRejectsNonConstantCall guards the silent fall-through
+// found 2026-12-12: a call that does not evaluate was stored as its
+// own text in a dynamic column instead of raising an error.
+func TestDatatableRejectsNonConstantCall(t *testing.T) {
+	queryError(t, `datatable (W: dynamic) [pack_json("method", "x")]`)
+	queryError(t, `datatable (D: datetime) [no_such_fn(1)]`)
+	tbl := queryResult(t, `datatable (W: dynamic) [dynamic({"method": "x"})]`)
+	expectRows(t, tbl, 1)
+	tbl = queryResult(t, `datatable (W: dynamic) [dynamic({"note": "a (b) c"})]`)
+	expectRows(t, tbl, 1)
+	tbl = queryResult(t, `datatable (W: dynamic) [bag_pack("method", "x")] | project m = tostring(W.method)`)
+	expectRows(t, tbl, 1)
+	if tbl.Rows[0][0] != "x" {
+		t.Errorf("evaluable call should still store its value, got %v", tbl.Rows[0][0])
+	}
+}
+
 func TestDatatableFuncCallLiteral(t *testing.T) {
 	tbl := queryResult(t, `datatable (D: datetime) [datetime(2016-12-31T06:00)]`)
 	expectRows(t, tbl, 1)
