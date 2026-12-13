@@ -114,8 +114,8 @@ supported is in [reference/support.json](reference/support.json)
   it with `make-graph` / `graph-match`, or GQL/openCypher.
 - Validation on write: an update policy with `assert()` and
   `"IsTransactional": true` rejects bad rows ([writing data](guide/writing-data.md#validating-writes-update-policies)).
-- Memory across sessions: [agent memory](use-cases/agent-memory.md)
-  and its [skill](use-cases/agent-memory-skill/SKILL.md).
+- Memory across sessions: [agent memory](skills/agent-memory.md)
+  and its [skill](../skills/agent-memory/SKILL.md).
 
 ## Further reading
 

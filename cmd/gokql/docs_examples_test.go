@@ -2,8 +2,8 @@ package main
 
 // docs_examples_test.go — every KQL example in the documentation runs.
 //
-// In README.md and docs/ (except docs/reference, which is generated,
-// and docs/dev/history), each ```kql block runs, in file order, against
+// In README.md, skills/*/SKILL.md and docs/ (except docs/reference,
+// which is generated, and docs/dev/history), each ```kql block runs, in file order, against
 // one fresh database per file, through the same path as the CLI: a
 // block that fails fails the test. A ```kql block followed directly by
 // an ```output block must print exactly that output (the CLI's default
@@ -15,7 +15,8 @@ package main
 //	.set-or-append T <| datatable(...)[...]
 //	-->
 //
-// whose statements (separated by blank lines) run first. A setup
+// whose statements (separated by blank lines) run first; "@file PATH"
+// runs a script file such as a skill's setup.kql. A setup
 // statement headed "@db NAME" or "@cluster NAME" runs in another
 // database, which becomes one of this one's databases (or another
 // cluster) in its gokql.yaml; "@config {json}" adds fields to that file. To write or
@@ -113,6 +114,9 @@ var setupRe = regexp.MustCompile(`(?s)<!--\s*gokql:setup\s*\n(.*?)-->`)
 func docFiles(t *testing.T, root string) []string {
 	var files []string
 	files = append(files, filepath.Join(root, "README.md"))
+	// skills/*/SKILL.md: the commands an agent is told to run must work
+	skills, _ := filepath.Glob(filepath.Join(root, "skills", "*", "SKILL.md"))
+	files = append(files, skills...)
 	_ = filepath.Walk(filepath.Join(root, "docs"), func(p string, info os.FileInfo, err error) error {
 		if err != nil {
 			return nil
@@ -176,6 +180,20 @@ func TestDocsExamples(t *testing.T) {
 					// database, listed as an alias (or another cluster) of
 					// this one; @config {json}: more gokql.yaml fields
 					if strings.HasPrefix(q, "@primary ") {
+						continue
+					}
+					// @file PATH: run a script file (relative to the
+					// repository root), as a skill's setup.kql
+					if strings.HasPrefix(q, "@file ") {
+						src, err := os.ReadFile(strings.TrimSpace(q[len("@file "):]))
+						if err != nil {
+							t.Fatalf("setup %s: %v", q, err)
+						}
+						for _, fq := range scriptStatements(string(src)) {
+							if _, err := run(fq); err != nil {
+								t.Fatalf("setup %s: %q: %v", q, fq, err)
+							}
+						}
 						continue
 					}
 					if strings.HasPrefix(q, "@config ") {
@@ -299,5 +317,38 @@ func TestCLIReferenceDocumentsEveryFlag(t *testing.T) {
 	}
 	if n < 10 {
 		t.Fatalf("found only %d flags in main.go", n)
+	}
+}
+
+// TestSkillSetupScripts runs every skills/*/setup.kql twice against a
+// fresh database: each must succeed, and running it again on a database
+// it already set up must succeed too, since an agent may not know.
+func TestSkillSetupScripts(t *testing.T) {
+	root, _ := filepath.Abs(filepath.Join("..", ".."))
+	scripts, _ := filepath.Glob(filepath.Join(root, "skills", "*", "setup.kql"))
+	if len(scripts) == 0 {
+		t.Skip("no skills/*/setup.kql")
+	}
+	for _, path := range scripts {
+		rel, _ := filepath.Rel(root, path)
+		t.Run(rel, func(t *testing.T) {
+			src, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cat, err := catalog.Open(filepath.Join(t.TempDir(), "scope"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var buf bytes.Buffer
+			st := &replState{eng: engine.New(cat), mode: "table", output: &buf}
+			for pass := 1; pass <= 2; pass++ {
+				for _, q := range scriptStatements(string(src)) {
+					if err := st.runCommand(q); err != nil {
+						t.Fatalf("pass %d: %q: %v", pass, q, err)
+					}
+				}
+			}
+		})
 	}
 }

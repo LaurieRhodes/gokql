@@ -1,0 +1,60 @@
+// Agent memory: tables and stored functions.
+//
+// Run once on a new database; it is safe to run again (.create-merge
+// and .create-or-alter). Statements are separated by blank lines.
+// With the gokql MCP tool, send each statement as one element of the
+// csl array; with the CLI, pipe this file: gokql -db <dir> < setup.kql
+
+.create-merge table Tasks (Id: string, Title: string, Status: string, Priority: long, Project: string, Note: string, SessionId: string)
+
+.create-merge table Findings (Id: string, Kind: string, Claim: string, Confidence: string, Lifecycle: string, Project: string, Source: string, SessionId: string)
+
+.create-merge table Edges (EdgeId: string, Src: string, Dst: string, Rel: string, Basis: string, Status: string, SessionId: string)
+
+.create-or-alter function with (folder = "memory", docstring = "Latest row per task") LatestTasks() {
+    Tasks | summarize arg_max(_TimeReceived, *) by Id
+}
+
+.create-or-alter function with (folder = "memory", docstring = "Latest row per finding") LatestFindings() {
+    Findings | summarize arg_max(_TimeReceived, *) by Id
+}
+
+.create-or-alter function with (folder = "memory", docstring = "Asserted edges, latest row per EdgeId") LiveEdges() {
+    Edges | summarize arg_max(_TimeReceived, *) by EdgeId | where Status == "asserted"
+}
+
+.create-or-alter function with (folder = "memory", docstring = "Unfinished tasks, highest priority first") OpenTasks() {
+    LatestTasks() | where Status in ("open", "in-progress", "blocked") | order by Priority asc, Id asc
+}
+
+.create-or-alter function with (folder = "memory", docstring = "Active findings not superseded or rejected") CurrentFindings() {
+    LatestFindings()
+    | where Lifecycle == "active"
+    | join kind=leftanti (LiveEdges() | where Rel in ("supersedes", "chosen-over") | project Id = Dst) on Id
+}
+
+.create-or-alter function with (folder = "memory", docstring = "Findings that depend, directly or through others, on the given one") DependsOn(id: string) {
+    let nodes = LatestFindings() | project Id, Claim;
+    LiveEdges()
+    | where Rel == "depends-on"
+    | make-graph Src --> Dst with nodes on Id
+    | graph-match (dependent)-[e*1..8]->(target)
+        where target.Id == id
+        project Id = dependent.Id, Claim = dependent.Claim, Hops = array_length(e)
+}
+
+.create-or-alter function with (folder = "memory", docstring = "Problems to fix before a session ends: findings with no task, corrections nothing supersedes, edges with an unknown status") MemoryLint() {
+    let f = LatestFindings();
+    let about = LiveEdges() | where Rel == "about" | distinct Src;
+    let replaced = LiveEdges() | where Rel == "supersedes" | distinct Dst;
+    union
+        (f | where Kind in ("finding", "decision", "correction") and Lifecycle == "active"
+           | join kind=leftanti (about) on $left.Id == $right.Src
+           | project Problem = "no about edge to a task", Id),
+        (f | where Lifecycle == "corrected"
+           | join kind=leftanti (replaced) on $left.Id == $right.Dst
+           | project Problem = "corrected but nothing supersedes it", Id),
+        (Edges | summarize arg_max(_TimeReceived, *) by EdgeId
+           | where Status !in ("asserted", "retracted")
+           | project Problem = strcat("edge status \"", Status, "\" is neither asserted nor retracted"), Id = EdgeId)
+}

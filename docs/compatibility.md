@@ -90,7 +90,7 @@ missing, and why:
 Some features run in gokql but not in Log Analytics (Sentinel), which
 supports a subset of ADX: management commands, `http_request`, most
 plugins. A query that passes here may still need changes for Sentinel;
-see [KQL development](use-cases/kql-development.md#sentinel-and-log-analytics).
+see [KQL development](other-uses/kql-development.md#sentinel-and-log-analytics).
 
 Management commands cover tables, ingestion, stored functions,
 materialized views, update policies, graph models and scripts; cluster

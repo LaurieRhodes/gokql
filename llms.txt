@@ -17,7 +17,8 @@ Key facts for a model using gokql:
 
 - [For AI agents](docs/for-agents.md): how to run gokql, where it differs from ADX, errors and fixes
 - [Getting started](docs/getting-started.md): first database, writes, queries, output modes
-- [Agent memory skill](docs/use-cases/agent-memory-skill/SKILL.md): a ready-made discipline for keeping tasks and findings across sessions
+- [Agent memory skill](skills/agent-memory/SKILL.md): keeping tasks, findings and corrections across sessions ([how it works](docs/skills/agent-memory.md))
+- [MCP server](cmd/gokql-mcp/README.md): `gokql_query`, KQL as JSON with no shell quoting; every write reports rowsAppended
 
 ## Reference
 
@@ -45,5 +46,5 @@ Key facts for a model using gokql:
 - [Security](docs/guide/security.md)
 - [Serving over HTTP](docs/guide/serving.md)
 
-- [Agent memory](docs/use-cases/agent-memory.md), [security triage](docs/use-cases/security-triage.md), [KQL development](docs/use-cases/kql-development.md), [research graphs](docs/use-cases/research-graphs.md), [exploratory reasoning](docs/use-cases/exploratory-reasoning.md), [local cluster](docs/use-cases/local-cluster.md)
+- [Agent memory](docs/skills/agent-memory.md), [research graphs](docs/use-cases/research-graphs.md), [exploratory reasoning](docs/use-cases/exploratory-reasoning.md), [local cluster](docs/use-cases/local-cluster.md); other uses: [security triage](docs/other-uses/security-triage.md), [KQL development](docs/other-uses/kql-development.md)
 - [Development](docs/dev/README.md): architecture, building, testing

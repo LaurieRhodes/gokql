@@ -35,7 +35,7 @@ openCypher, so the same data answers "what supports this?", "what
 breaks if this measurement is wrong?" and "which hypothesis has more
 independent support?".
 
-This is the [agent memory](agent-memory.md) pattern at research scale,
+This is the [agent memory](../skills/agent-memory.md) pattern at research scale,
 and it suits a person and an AI assistant working on the same body of
 evidence: the assistant can test variants and record what it finds,
 while the history of every claim stays intact.
@@ -179,7 +179,7 @@ of what was tried is part of the research.
 - Give every claim a `Kind` and a `Confidence`, and every
   measurement or observation a `cites` edge to a source.
 - Corrections are new rows plus a `supersedes` edge, never edits; see
-  [agent memory](agent-memory.md#a-later-session-corrects).
+  [agent memory](../skills/agent-memory.md#a-later-session-corrects).
 - For large literatures, chunk and embed the sources
   ([embeddings](../guide/embeddings-and-ai.md)) and link claims to the
   chunks they were extracted from.
@@ -188,4 +188,4 @@ of what was tried is part of the research.
 
 - [Exploratory reasoning](exploratory-reasoning.md): generating and testing hypothesis variants from alternative definitions
 - [Graphs](../guide/graphs.md): graph-match, graph models, GQL and openCypher in full
-- [Agent memory](agent-memory.md)
+- [Agent memory](../skills/agent-memory.md)

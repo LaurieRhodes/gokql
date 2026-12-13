@@ -5,16 +5,28 @@ these pages that is not marked as needing a network or your own files
 is run by the test suite (`cmd/gokql/docs_examples_test.go`), and the
 output shown is what gokql prints.
 
+## Skills for AI agents
+
+Ready-made skills an agent loads and follows, each with a page explaining how it works. See [skills](skills/README.md).
+
+| Skill | For |
+|---|---|
+| [Agent memory](skills/agent-memory.md) | Keeping tasks, findings, decisions and corrections across sessions, with sources and dependency links |
+
 ## Use cases
 
 | Page | For |
 |---|---|
-| [Agent memory](use-cases/agent-memory.md) | Giving an LLM agent a durable store: schema, write discipline, current-state functions, provenance, semantic recall, a ready-made skill |
-| [Security data triage](use-cases/security-triage.md) | Hunting and summarising exported sign-in logs, cloud findings and alerts |
-| [KQL development](use-cases/kql-development.md) | Writing and testing queries, functions and update policies before they reach ADX |
 | [Research knowledge graphs](use-cases/research-graphs.md) | Claims linked to evidence, competing hypotheses, corrections that cascade |
 | [Exploratory reasoning](use-cases/exploratory-reasoning.md) | Generating hypotheses from alternative definitions, testing every variant by query, propagating doubt, ranking what to check next |
 | [A local cluster](use-cases/local-cluster.md) | Specialised databases kept apart and queried together |
+
+## Other uses
+
+| Page | For |
+|---|---|
+| [Security data triage](other-uses/security-triage.md) | Hunting and summarising exported sign-in logs, cloud findings and alerts |
+| [KQL development](other-uses/kql-development.md) | Writing and testing queries, functions and update policies before they reach ADX |
 
 ## Guides
 
@@ -32,8 +44,10 @@ output shown is what gokql prints.
 
 ## Reference
 
-- [Reference index](reference/README.md): operators, functions, aggregations, plugins, commands and CLI, generated from the engine
-- [Configuration](reference/configuration.md): `gokql.yaml`
+- [Command line](reference/cli.md): every `gokql` flag and output mode
+- [Configuration](reference/configuration.md): every `gokql.yaml` setting
+- [MCP server](../cmd/gokql-mcp/README.md): `gokql-mcp`, its flags, scope list and the `gokql_query` tool
+- [Reference index](reference/README.md): operators, functions, aggregations, plugins and commands, generated from the engine
 - [Compatibility with ADX](compatibility.md)
 - [Performance](performance.md)
 - [For AI agents](for-agents.md) and [llms.txt](../llms.txt)

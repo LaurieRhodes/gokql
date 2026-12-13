@@ -1,0 +1,25 @@
+# Skills for AI agents
+
+A skill is a procedure an AI agent loads and follows. gokql's skills
+give an agent a database discipline for a kind of work, written as
+instructions it can act on, with a setup script for the tables and
+stored functions it reads through. The skills themselves are in
+[skills/](../../skills/README.md), with installation steps; these
+pages explain how each one works, with its data model and a worked
+session that the test suite runs.
+
+| Skill | What the agent gets |
+|---|---|
+| [Agent memory](agent-memory.md) | Tasks, findings, decisions and corrections kept across sessions; current state by query; corrections traced to everything that depends on them |
+
+All the skills share three habits, because they suit how agents work:
+
+- **History is kept.** A change appends a new version of a record, so
+  nothing an agent learned is lost to a later mistake, and every
+  correction can be audited.
+- **Stored functions define the current state.** Agents read through
+  the same definitions, so two sessions cannot disagree about what is
+  open or believed.
+- **Writes are checked.** Through the MCP server every write reports
+  how many rows it stored, and each skill has a check to run before a
+  session ends.

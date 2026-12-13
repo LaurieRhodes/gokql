@@ -447,5 +447,5 @@ failure, which baseline a measurement is taken against.
 ## See also
 
 - [Research knowledge graphs](research-graphs.md): claims linked to evidence
-- [Agent memory](agent-memory.md): the append-only discipline this builds on
+- [Agent memory](../skills/agent-memory.md): the append-only discipline this builds on
 - [Graphs](../guide/graphs.md): querying the same edges with `graph-match`, GQL or openCypher
