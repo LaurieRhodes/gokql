@@ -11,6 +11,7 @@ session that the test suite runs.
 | Skill | What the agent gets |
 |---|---|
 | [Agent memory](agent-memory.md) | Tasks, findings, decisions and corrections kept across sessions; current state by query; corrections traced to everything that depends on them |
+| [Research register](research-register.md) | Claims and the tests run against them; standing derived from independent ways of testing; refuted premises void the tests that assumed them; what to test next |
 
 All the skills share three habits, because they suit how agents work:
 

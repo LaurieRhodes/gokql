@@ -18,6 +18,7 @@ Key facts for a model using gokql:
 - [For AI agents](docs/for-agents.md): how to run gokql, where it differs from ADX, errors and fixes
 - [Getting started](docs/getting-started.md): first database, writes, queries, output modes
 - [Agent memory skill](skills/agent-memory/SKILL.md): keeping tasks, findings and corrections across sessions ([how it works](docs/skills/agent-memory.md))
+- [Research register skill](skills/research-register/SKILL.md): claims and tests, standing derived from independent lines of evidence ([how it works](docs/skills/research-register.md))
 - [MCP server](cmd/gokql-mcp/README.md): `gokql_query`, KQL as JSON with no shell quoting; every write reports rowsAppended
 
 ## Reference

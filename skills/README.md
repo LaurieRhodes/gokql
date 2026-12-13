@@ -8,6 +8,7 @@ that creates the tables and stored functions the skill uses.
 | Skill | For | How it works |
 |---|---|---|
 | [agent-memory](agent-memory/SKILL.md) | Keeping tasks, findings, decisions and corrections across sessions, with sources and dependency links | [docs/skills/agent-memory.md](../docs/skills/agent-memory.md) |
+| [research-register](research-register/SKILL.md) | Testing claims, with standing derived from independent lines of evidence and broken premises voiding the tests that assumed them | [docs/skills/research-register.md](../docs/skills/research-register.md) |
 
 ## Installing
 

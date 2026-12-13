@@ -1,0 +1,137 @@
+// Research register: tables and stored functions.
+//
+// Claims are tested; a claim's standing is derived from the tests that
+// still hold. Support counts once per independent way of testing; one
+// valid refutation overturns; a claim or test that rests on a broken
+// claim loses its force. Nothing is overwritten: a change is a new row
+// with the same Id, and the functions read the latest row.
+//
+// Run once on a new database; it is safe to run again. Statements are
+// separated by blank lines. With the gokql MCP tool, send each statement
+// as one element of the csl array; with the CLI, pipe this file:
+// gokql -db <dir> < setup.kql
+
+.create-merge table Claims (Id: string, Kind: string, Statement: string, Status: string, Source: string, SessionId: string)
+
+.create-merge table Tests (Id: string, Target: string, Outcome: string, Way: string, Method: string, Result: string, Source: string, SessionId: string)
+
+.create-merge table Links (EdgeId: string, Src: string, Dst: string, Rel: string, Basis: string, Status: string, SessionId: string)
+
+.create-or-alter function with (folder = "register", docstring = "Latest row per claim") LatestClaims() {
+    Claims | summarize arg_max(_TimeReceived, *) by Id
+}
+
+.create-or-alter function with (folder = "register", docstring = "Latest row per test and target, without retracted tests") LatestTests() {
+    Tests | summarize arg_max(_TimeReceived, *) by Id, Target | where Outcome != "retracted"
+}
+
+.create-or-alter function with (folder = "register", docstring = "Asserted links, latest row per EdgeId") LiveLinks() {
+    Links | summarize arg_max(_TimeReceived, *) by EdgeId | where Status == "asserted"
+}
+
+.create-or-alter function with (folder = "register", docstring = "Every claim or test and each claim it rests on, directly or through others") Premises() {
+    let nodes = union (LatestClaims() | project NodeId = Id), (LatestTests() | project NodeId = Id | distinct NodeId);
+    LiveLinks()
+    | where Rel == "rests-on"
+    | make-graph Src --> Dst with nodes on NodeId
+    | graph-match (x)-[e*1..10]->(p) project Node = x.NodeId, Premise = p.NodeId
+    | distinct Node, Premise
+}
+
+.create-or-alter function with (folder = "register", docstring = "Each claim and every claim whose standing depends on it, through claims or through tests that assume it; validOnly skips voided tests") Reach(validOnly: bool) {
+    let claims = LatestClaims() | project Node = Id;
+    let viaClaims = Premises() | join kind=inner (claims) on Node | project Premise, Affected = Node;
+    let viaTests = Premises() | join kind=inner (Validations() | where Valid or not(validOnly) | project Node = Id, Target) on Node
+        | project Premise, Affected = Target;
+    let beyond = viaTests | join kind=inner (viaClaims | project Target = Premise, Further = Affected) on $left.Affected == $right.Target
+        | project Premise, Affected = Further;
+    union viaClaims, viaTests, beyond
+    | where Affected != Premise
+    | distinct Premise, Affected
+}
+
+.create-or-alter function with (folder = "register", docstring = "Claims recorded as refuted or withdrawn") Broken() {
+    LatestClaims() | where Status in ("refuted", "withdrawn") | project Premise = Id, BrokenStatus = Status
+}
+
+.create-or-alter function with (folder = "register", docstring = "Every test, with Valid false and VoidBy naming the broken claims it rests on") Validations() {
+    let void = Premises() | join kind=inner (Broken()) on Premise
+        | summarize VoidBy = make_set(Premise) by Id = Node;
+    LatestTests()
+    | join kind=leftouter (void) on Id
+    | extend VoidBy = coalesce(VoidBy, dynamic([]))
+    | extend Valid = array_length(VoidBy) == 0
+    | project Id, Target, Outcome, Way, Method, Result, Valid, VoidBy
+}
+
+.create-or-alter function with (folder = "register", docstring = "Each claim's standing, derived from its valid tests and its premises") Standing() {
+    let v = Validations() | where Valid
+        | summarize Ways = dcountif(Way, Outcome == "supports"),
+                    Refutations = countif(Outcome == "refutes"),
+                    DoubtWays = dcountif(Way, Outcome == "weakens"),
+                    Neutral = countif(Outcome == "neutral")
+          by Id = Target;
+    let voided = Validations() | where not(Valid) | summarize Voided = count() by Id = Target;
+    let overturned = v | where Refutations > 0 | project Premise = Id;
+    let bad = union (Broken() | project Premise), overturned | distinct Premise;
+    let questioned = Premises() | join kind=inner (bad) on Premise
+        | summarize QuestionedBy = make_set(Premise) by Id = Node;
+    let load = Reach(true) | summarize Load = dcount(Affected) by Id = Premise;
+    LatestClaims()
+    | project Id, Kind, Status, Statement
+    | join kind=leftouter (v) on Id
+    | join kind=leftouter (voided) on Id
+    | join kind=leftouter (questioned) on Id
+    | join kind=leftouter (load) on Id
+    | extend Ways = coalesce(Ways, 0), Refutations = coalesce(Refutations, 0), DoubtWays = coalesce(DoubtWays, 0),
+             Neutral = coalesce(Neutral, 0), Voided = coalesce(Voided, 0), Load = coalesce(Load, 0),
+             QuestionedBy = coalesce(QuestionedBy, dynamic([]))
+    | extend Derived = case(
+        Refutations > 0, "overturned",
+        Status in ("refuted", "withdrawn"), Status,
+        array_length(QuestionedBy) > 0, "questioned",
+        Ways >= 2, "validated",
+        Ways == 1, "provisional",
+        DoubtWays > 0, "doubted",
+        Neutral > 0, "tested, undecided",
+        "untested")
+    | project Id, Kind, Derived, Ways, Refutations, DoubtWays, Neutral, Voided, Load, QuestionedBy, Statement
+}
+
+.create-or-alter function with (folder = "register", docstring = "Claims worth testing next: weakly supported, ranked by how much rests on them") Requestion() {
+    Standing()
+    | where Derived in ("provisional", "untested", "tested, undecided", "doubted")
+    | extend Score = round(todouble(Load + 1) / (1 + Ways), 2)
+    | order by Score desc, Id asc
+    | project Score, Id, Derived, Ways, Load, Statement
+}
+
+.create-or-alter function with (folder = "register", docstring = "Claims whose standing depends, or depended, on the given claim, through claims or tests") Affected(id: string) {
+    Reach(false)
+    | where Premise == id
+    | join kind=inner (LatestClaims() | project Affected = Id, Statement) on Affected
+    | project Id = Affected, Statement
+    | order by Id asc
+}
+
+.create-or-alter function with (folder = "register", docstring = "Problems to fix before a session ends") RegisterLint() {
+    let claims = LatestClaims() | project Id;
+    let tests = Tests | summarize arg_max(_TimeReceived, *) by Id, Target;
+    let links = Links | summarize arg_max(_TimeReceived, *) by EdgeId;
+    let nodes = union claims, (tests | distinct Id);
+    union
+        (LatestClaims() | where Status !in ("active", "refuted", "withdrawn")
+           | project Problem = strcat("claim status \"", Status, "\" is not active, refuted or withdrawn"), Id),
+        (tests | where Outcome !in ("supports", "weakens", "refutes", "neutral", "retracted")
+           | project Problem = strcat("test outcome \"", Outcome, "\" is not supports, weakens, refutes, neutral or retracted"), Id),
+        (tests | where isempty(Way) or isempty(Source)
+           | project Problem = "test has no Way or no Source", Id),
+        (tests | join kind=leftanti (claims) on $left.Target == $right.Id
+           | project Problem = strcat("test targets unknown claim ", Target), Id),
+        (links | where Status !in ("asserted", "retracted")
+           | project Problem = strcat("link status \"", Status, "\" is neither asserted nor retracted"), Id = EdgeId),
+        (links | where Status == "asserted" | join kind=leftanti (nodes) on $left.Src == $right.Id
+           | project Problem = strcat("link from unknown id ", Src), Id = EdgeId),
+        (links | where Status == "asserted" | join kind=leftanti (claims) on $left.Dst == $right.Id
+           | project Problem = strcat("link to unknown claim ", Dst), Id = EdgeId)
+}

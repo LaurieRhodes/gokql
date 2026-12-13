@@ -12,6 +12,7 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 | Skill | For |
 |---|---|
 | [Agent memory](skills/agent-memory.md) | Keeping tasks, findings, decisions and corrections across sessions, with sources and dependency links |
+| [Research register](skills/research-register.md) | Testing claims, with standing derived from independent lines of evidence and broken premises voiding the tests that assumed them |
 
 ## Use cases
 
