@@ -6,7 +6,8 @@ Guidance for people and coding agents changing this repository. For
 ## Build and test
 
 ```bash
-# vortex-go must be checked out beside this repository (go.mod replace ../vortex-go)
+# vortex-go comes from the version in go.mod. To change both repositories together,
+# clone vortex-go beside this one and run: go work init . ../vortex-go (go.work is not committed)
 go build -o gokql ./cmd/gokql
 gofmt -l pkg cmd            # must print nothing
 go vet ./...

@@ -107,17 +107,24 @@ that would embed Python or R or need database drivers.
 
 ## Install
 
-Requires Go 1.24.9 or later. gokql builds against
-[vortex-go](https://github.com/LaurieRhodes/vortex-go), which must be
-checked out beside it:
+Requires Go 1.24.9 or later.
 
 ```bash
-git clone https://github.com/LaurieRhodes/vortex-go.git
+go install github.com/LaurieRhodes/gokql/cmd/gokql@latest
+go install github.com/LaurieRhodes/gokql/cmd/gokql-mcp@latest   # optional: the MCP server for AI agents
+gokql -version
+```
+
+Or build from source:
+
+```bash
 git clone https://github.com/LaurieRhodes/gokql.git
 cd gokql
 go build -o gokql ./cmd/gokql
 ./gokql -version
 ```
+
+Storage comes from [vortex-go](https://github.com/LaurieRhodes/vortex-go), which Go fetches at the version pinned in `go.mod`. To work on both repositories together, clone vortex-go beside gokql and run `go work init . ../vortex-go`; the `go.work` file is not committed.
 
 Then follow [getting started](docs/getting-started.md).
 

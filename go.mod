@@ -2,10 +2,8 @@ module github.com/LaurieRhodes/gokql
 
 go 1.24.9
 
-replace github.com/LaurieRhodes/vortex-go => ../vortex-go
-
 require (
-	github.com/LaurieRhodes/vortex-go v0.1.0
+	github.com/LaurieRhodes/vortex-go v0.2.0
 	github.com/cespare/xxhash/v2 v2.3.0
 	github.com/golang/geo v0.0.0-20261022062553-461c194586d4
 	github.com/google/flatbuffers v25.12.19+incompatible
