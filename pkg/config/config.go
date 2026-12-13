@@ -116,6 +116,22 @@ func Load(dir string) (*File, error) {
 	return f, f.validate(f.Path)
 }
 
+// LoadFile reads and validates a configuration file at path, for
+// tools that keep a gokql.yaml outside any database directory (the
+// gokql-mcp server's list of scopes, for example).
+func LoadFile(path string) (*File, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	f, err := Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	f.Path = path
+	return f, f.validate(path)
+}
+
 // Parse reads gokql.yaml text; unknown fields are errors, so a typo
 // does not silently do nothing.
 func Parse(data []byte) (*File, error) {
