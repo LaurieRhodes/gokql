@@ -8,8 +8,10 @@ package main
 // block that fails fails the test. A ```kql block followed directly by
 // an ```output block must print exactly that output (the CLI's default
 // table form). ```kql no-run blocks are not run (network, the user's
-// own files); a ```kql error block must fail, and its output block
-// holds the error ("Error: ..."). A file may begin with hidden setup:
+// own files). Embedding runs on the mock backend (GOKQL_EMBED=mock),
+// so embedding commands are checked but search scores are not shown
+// in output blocks. A ```kql error block must fail, and its output
+// block holds the error ("Error: ..."). A file may begin with hidden setup:
 //
 //	<!-- gokql:setup
 //	.set-or-append T <| datatable(...)[...]
@@ -134,6 +136,10 @@ func docFiles(t *testing.T, root string) []string {
 }
 
 func TestDocsExamples(t *testing.T) {
+	// embedding examples run against deterministic vectors: no network,
+	// and the commands are checked, though scores mean nothing, so
+	// pages show real-model search output in plain (unchecked) blocks
+	t.Setenv("GOKQL_EMBED", "mock")
 	// examples name files relative to the repository root
 	// (./testdata/docs/...), as a reader in a checkout would
 	wd, _ := os.Getwd()

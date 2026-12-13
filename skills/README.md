@@ -10,6 +10,7 @@ that creates the tables and stored functions the skill uses.
 | [agent-memory](agent-memory/SKILL.md) | Keeping tasks, findings, decisions and corrections across sessions, with sources and dependency links | [docs/skills/agent-memory.md](../docs/skills/agent-memory.md) |
 | [research-register](research-register/SKILL.md) | Testing claims, with standing derived from independent lines of evidence and broken premises voiding the tests that assumed them | [docs/skills/research-register.md](../docs/skills/research-register.md) |
 | [exploratory-reasoning](exploratory-reasoning/SKILL.md) | Answering questions that depend on definitions: every combination of alternatives generated and tested, with doubt on an assumption marking the results that used it stale | [docs/skills/exploratory-reasoning.md](../docs/skills/exploratory-reasoning.md) |
+| [knowledge-recall](knowledge-recall/SKILL.md) | Answering from a library of versioned documents by meaning or exact terms, citing source and lines | [docs/skills/knowledge-recall.md](../docs/skills/knowledge-recall.md) |
 
 ## Installing
 

@@ -13,6 +13,7 @@ session that the test suite runs.
 | [Agent memory](agent-memory.md) | Tasks, findings, decisions and corrections kept across sessions; current state by query; corrections traced to everything that depends on them |
 | [Research register](research-register.md) | Claims and the tests run against them; standing derived from independent ways of testing; refuted premises void the tests that assumed them; what to test next |
 | [Exploratory reasoning](exploratory-reasoning.md) | Questions whose answer depends on definitions: alternatives as data, every combination tested and kept, doubt on an assumption marking dependent results stale, a frontier of what to check next |
+| [Knowledge recall](knowledge-recall.md) | A library of versioned documents, searched by meaning (embeddings) or exact terms, every passage cited by source and lines |
 
 All the skills share three habits, because they suit how agents work:
 

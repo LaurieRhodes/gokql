@@ -20,6 +20,7 @@ Key facts for a model using gokql:
 - [Agent memory skill](skills/agent-memory/SKILL.md): keeping tasks, findings and corrections across sessions ([how it works](docs/skills/agent-memory.md))
 - [Research register skill](skills/research-register/SKILL.md): claims and tests, standing derived from independent lines of evidence ([how it works](docs/skills/research-register.md))
 - [Exploratory reasoning skill](skills/exploratory-reasoning/SKILL.md): alternatives for each definition as data, every combination tested, doubt propagating to dependent results ([how it works](docs/skills/exploratory-reasoning.md))
+- [Knowledge recall skill](skills/knowledge-recall/SKILL.md): versioned document library, search by embeddings or exact terms, citations to lines ([how it works](docs/skills/knowledge-recall.md))
 - [MCP server](cmd/gokql-mcp/README.md): `gokql_query`, KQL as JSON with no shell quoting; every write reports rowsAppended
 
 ## Reference

@@ -14,6 +14,7 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 | [Agent memory](skills/agent-memory.md) | Keeping tasks, findings, decisions and corrections across sessions, with sources and dependency links |
 | [Research register](skills/research-register.md) | Testing claims, with standing derived from independent lines of evidence and broken premises voiding the tests that assumed them |
 | [Exploratory reasoning](skills/exploratory-reasoning.md) | Answering questions that depend on definitions, by testing every combination of alternatives and tracking which results rest on doubtful assumptions |
+| [Knowledge recall](skills/knowledge-recall.md) | Answering from a library of versioned documents by meaning or exact terms, citing source and lines |
 
 ## Use cases
 

@@ -128,5 +128,6 @@ OpenAI-compatible chat endpoint works: Azure OpenAI, OpenAI, Ollama's
 ## See also
 
 - [Security](security.md): the callout policy and API keys
+- [Knowledge recall](../skills/knowledge-recall.md): a skill for answering from versioned documents with citations
 - [Agent memory](../skills/agent-memory.md): semantic recall over findings
 - [Plugins reference](../reference/plugins.md)

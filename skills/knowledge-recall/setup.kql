@@ -1,0 +1,70 @@
+// Knowledge recall: tables and stored functions.
+//
+// A library of documents an agent answers from and cites. Each document
+// is registered in Sources under a stable Key and a Version; its chunks
+// are written by .chunk-file with idprefix "<Key>@v<Version>", so a
+// revised document is chunked beside the old one, never over it, and
+// the functions read only current versions. Embeddings come from
+// .embed-into. Nothing is overwritten.
+//
+// Run once on a new database; it is safe to run again. Statements are
+// separated by blank lines. With the gokql MCP tool, send each statement
+// as one element of the csl array; with the CLI, pipe this file:
+// gokql -db <dir> < setup.kql
+
+.create-merge table Sources (Key: string, Version: long, Title: string, Path: string, Citation: string, Status: string, SessionId: string)
+
+.create-merge table Chunks (Id: string, Text: string, HeadingTrail: string, StartLine: long, EndLine: long, Provenance: string)
+
+.create-merge table ChunkEmbeddings (Id: string, Embedding: dynamic, Model: string, Provenance: string)
+
+.create-or-alter function with (folder = "recall", docstring = "The current version of each source: the latest row per Key, if its status is current") CurrentSources() {
+    Sources | summarize arg_max(_TimeReceived, *) by Key | where Status == "current"
+}
+
+.create-or-alter function with (folder = "recall", docstring = "Chunks of current source versions, with the source's key, title and a citation to the lines") CurrentChunks() {
+    Chunks
+    | extend Prefix = extract(@"^(.*):c\d+$", 1, Id)
+    | join kind=inner (CurrentSources() | extend Prefix = strcat(Key, "@v", tostring(Version))) on Prefix
+    | project Id, Key, Version, Title, HeadingTrail, StartLine, EndLine, Text,
+              Cite = strcat(Citation, ", ", Path, " lines ", tostring(StartLine), "-", tostring(EndLine))
+}
+
+.create-or-alter function with (folder = "recall", docstring = "Current chunks not yet embedded: the input .embed-into still needs") Unembedded() {
+    CurrentChunks()
+    | join kind=leftanti (ChunkEmbeddings | project Id) on Id
+    | project Id, Text
+}
+
+.create-or-alter function with (folder = "recall", docstring = "The k current chunks closest in meaning to the question, with citations") Recall(question: string, k: long) {
+    let q = embed_text(question);
+    ChunkEmbeddings
+    | join kind=inner (CurrentChunks()) on Id
+    | extend Score = round(series_cosine_similarity(Embedding, q), 3)
+    | top k by Score desc
+    | project Score, Id, HeadingTrail, Text, Cite
+}
+
+.create-or-alter function with (folder = "recall", docstring = "Current chunks containing every whole term given (separated by spaces), with citations") Lookup(terms: string) {
+    CurrentChunks()
+    | extend T = split(terms, " ")
+    | mv-apply w = T to typeof(string) on (summarize Hits = countif(Text has w), N = count())
+    | where Hits == N
+    | order by Key asc, StartLine asc
+    | project Id, HeadingTrail, Text, Cite
+}
+
+.create-or-alter function with (folder = "recall", docstring = "Problems to fix: sources without chunks, chunks without embeddings, unknown statuses, more than one embedding model") RecallLint() {
+    let chunked = Chunks | extend Prefix = extract(@"^(.*):c\d+$", 1, Id) | distinct Prefix;
+    union
+        (CurrentSources() | extend Prefix = strcat(Key, "@v", tostring(Version))
+         | join kind=leftanti (chunked) on Prefix
+         | project Problem = strcat("current source has no chunks with idprefix ", Prefix), Id = Key),
+        (Unembedded() | summarize N = count() | where N > 0
+         | project Problem = strcat(tostring(N), " current chunks have no embedding"), Id = "ChunkEmbeddings"),
+        (Sources | summarize arg_max(_TimeReceived, *) by Key
+         | where Status !in ("current", "withdrawn")
+         | project Problem = strcat("source status \"", Status, "\" is neither current nor withdrawn"), Id = Key),
+        (ChunkEmbeddings | summarize Models = dcount(Model) | where Models > 1
+         | project Problem = "embeddings from more than one model", Id = "ChunkEmbeddings")
+}
