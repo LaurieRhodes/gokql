@@ -252,11 +252,6 @@ func castElement(v types.Value, t types.KQLType) types.Value {
 	return v
 }
 
-func looksLikeJSONContainer(s string) bool {
-	t := strings.TrimSpace(s)
-	return t != "" && (t[0] == '[' || t[0] == '{') && json.Valid([]byte(t))
-}
-
 // applyMvExpand implements mv-expand. All expanded columns of a row
 // are expanded in parallel; the row yields as many output rows as its
 // longest collection (capped by limit), shorter ones padded with null.

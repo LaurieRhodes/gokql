@@ -391,23 +391,6 @@ func geoBuffer(vals []types.Value, add func(*s2x.BufferOperation)) (string, bool
 	return geoPolygonJSON(l.Polygon), true
 }
 
-// index returns the result as a shape index (for chaining operations).
-func (r *geoOpResult) index() *s2.ShapeIndex {
-	idx := s2.NewShapeIndex()
-	if len(r.Points) > 0 {
-		pv := s2.PointVector(r.Points)
-		idx.Add(&pv)
-	}
-	for _, l := range r.Polylines {
-		pl := l
-		idx.Add(&pl)
-	}
-	if p := r.Polygon; p != nil && p.NumLoops() > 0 {
-		idx.Add(p)
-	}
-	return idx
-}
-
 // geoSimplify snaps the shape with an identity snap function of the given
 // radius (metres) and simplifies edge chains (S2Builder).
 func geoSimplify(g *geoShape, tolMeters float64) (string, bool) {

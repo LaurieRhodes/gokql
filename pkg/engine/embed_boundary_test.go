@@ -9,18 +9,6 @@ import (
 	"github.com/LaurieRhodes/gokql/pkg/embed"
 )
 
-// countingMock records how many rows each EmbedBatch call received,
-// so chunking arithmetic is observable rather than inferred.
-type countingMock struct {
-	*embed.Mock
-	batches []int
-}
-
-func (c *countingMock) EmbedBatch(ctx context.Context, texts []string) ([][]float64, error) {
-	c.batches = append(c.batches, len(texts))
-	return c.Mock.EmbedBatch(ctx, texts)
-}
-
 // TestEmbedCommitBoundaries walks row counts around every commit
 // boundary. Off-by-ones in chunking do not crash; they drop or
 // duplicate the last row, which is invisible until someone notices a

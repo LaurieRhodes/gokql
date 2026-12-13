@@ -87,18 +87,6 @@ func (ps *parser) ident() (string, bool) {
 	return "", false
 }
 
-// clauseKeywords end an expression list or a clause.
-var clauseKeywords = map[string]bool{
-	"match": true, "optional": true, "where": true, "return": true, "with": true,
-	"order": true, "limit": true, "offset": true, "skip": true, "next": true,
-	"filter": true, "let": true, "for": true, "unwind": true, "union": true,
-}
-
-func (ps *parser) atClauseKeyword() bool {
-	t := ps.peek()
-	return t.kind == tEOF || (t.kind == tIdent && clauseKeywords[strings.ToLower(t.text)])
-}
-
 func parseQuery(src string, cypher bool) (*query, error) {
 	toks, err := lex(src)
 	if err != nil {

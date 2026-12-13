@@ -24,7 +24,6 @@ import (
 	"github.com/LaurieRhodes/vortex-go/encoding"
 	"github.com/LaurieRhodes/vortex-go/writer"
 
-	"github.com/LaurieRhodes/gokql/pkg/catalog"
 	"github.com/LaurieRhodes/gokql/pkg/types"
 )
 
@@ -438,19 +437,6 @@ func (e *Engine) SaveExtent(relPath string, data *types.Table) error {
 		return fmt.Errorf("commit file: %w", err)
 	}
 
-	return nil
-}
-
-// findTableForExtent finds which table contains the given extent ID.
-func (e *Engine) findTableForExtent(extentID string) *catalog.Table {
-	for _, tableName := range e.Catalog.ListTables() {
-		table := e.Catalog.GetTable(tableName)
-		for _, ext := range table.Extents {
-			if ext.ID == extentID {
-				return table
-			}
-		}
-	}
 	return nil
 }
 

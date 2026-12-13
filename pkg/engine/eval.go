@@ -728,9 +728,9 @@ func evalBinaryOp(eng *Engine, left types.Value, op parser.BinaryOp, right types
 	}
 
 	// Determine comparison type from left operand
-	switch left.(type) {
+	switch lv := left.(type) {
 	case string:
-		ls, rs := left.(string), fmtV(right)
+		ls, rs := lv, fmtV(right)
 		switch op {
 		case parser.OpEQ:
 			return ls == rs, nil

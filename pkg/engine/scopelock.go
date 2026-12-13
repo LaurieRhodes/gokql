@@ -73,7 +73,7 @@ func (e *Engine) lockScope(stmt parser.Statement) func() {
 		}
 	}
 	return func() {
-		syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN) // closing f releases the lock anyway
 		f.Close()
 	}
 }

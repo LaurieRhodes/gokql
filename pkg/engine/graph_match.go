@@ -604,21 +604,6 @@ func (plan *gmPlan) buildMatchPredicates(where parser.Expr) []matchPredicate {
 	return preds
 }
 
-// writeNode fills node variable v's columns in the row buffer.
-func (plan *gmPlan) writeNode(g *Graph, row types.Row, v int, id types.Value) {
-	off := plan.vars[v].offset
-	if off < 0 {
-		return
-	}
-	copy(row[off:], g.nodeElemRow(id))
-	if lo := plan.vars[v].labelsOff; lo >= 0 {
-		row[lo] = g.nodeLabelsJSON(id)
-	}
-	if no := plan.vars[v].nodeOff; no >= 0 {
-		row[no] = &graphNodeRef{g: g, id: id}
-	}
-}
-
 // writeNodeOrd is writeNode for node ordinal o.
 func (plan *gmPlan) writeNodeOrd(g *Graph, row types.Row, v int, o int32) {
 	off := plan.vars[v].offset

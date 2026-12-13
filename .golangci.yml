@@ -1,0 +1,39 @@
+# golangci-lint v2 configuration (CI pins golangci-lint v2.16.0).
+version: "2"
+linters:
+  # The standard set: errcheck, govet, ineffassign, staticcheck, unused.
+  settings:
+    staticcheck:
+      # Default checks, without the QF* quick-fix style suggestions.
+      checks: ["all", "-QF*", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022"]
+    errcheck:
+      # Writes of user-facing output: a failed terminal write has no
+      # useful recovery.
+      exclude-functions:
+        - fmt.Print
+        - fmt.Printf
+        - fmt.Println
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters: [errcheck]
+        path: _test\.go
+      # pkg/h3 and pkg/s2x are ports of Uber's H3 and Google's S2. Helpers
+      # the engine does not call yet are kept so the ports stay comparable
+      # with upstream and further functions can be added without re-porting.
+      - linters: [unused]
+        path: ^pkg/(h3|s2x)/
+formatters:
+  enable:
+    - gofmt
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

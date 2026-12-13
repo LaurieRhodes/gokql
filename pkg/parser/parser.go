@@ -4286,7 +4286,7 @@ func parseSearchOp(s string, piped bool) (*SearchOp, error) {
 	if strings.HasPrefix(lower, "kind") {
 		rest := strings.TrimSpace(s[len("kind"):])
 		if !strings.HasPrefix(rest, "=") {
-			return nil, fmt.Errorf("search: expected kind=...")
+			return nil, fmt.Errorf("search: expected kind=case_sensitive or kind=case_insensitive")
 		}
 		rest = strings.TrimSpace(rest[1:])
 		end := strings.IndexAny(rest, " \t")

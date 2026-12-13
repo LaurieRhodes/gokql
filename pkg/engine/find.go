@@ -177,12 +177,10 @@ func (e *Engine) applyFind(op *parser.FindOp) (*types.Table, error) {
 			// point in practice; explicit safety here costs nothing.
 			evalSchema := types.Schema{Columns: append([]types.Column{}, data.Schema.Columns...)}
 			padCount := 0
-			if predicateCols != nil {
-				for name := range predicateCols {
-					if data.Schema.ColumnIndex(name) < 0 {
-						evalSchema.Columns = append(evalSchema.Columns, types.Column{Name: name, Type: types.TypeDynamic})
-						padCount++
-					}
+			for name := range predicateCols {
+				if data.Schema.ColumnIndex(name) < 0 {
+					evalSchema.Columns = append(evalSchema.Columns, types.Column{Name: name, Type: types.TypeDynamic})
+					padCount++
 				}
 			}
 

@@ -365,7 +365,7 @@ func inferJSONColumnType(records []map[string]interface{}, col string) types.KQL
 		if !ok || v == nil {
 			continue
 		}
-		switch v.(type) {
+		switch tv := v.(type) {
 		case float64:
 			// Check if all values are integral
 			allInt := true
@@ -387,7 +387,7 @@ func inferJSONColumnType(records []map[string]interface{}, col string) types.KQL
 			return types.TypeBool
 		case string:
 			// Check if it's a datetime string
-			s := v.(string)
+			s := tv
 			if looksLikeDatetime(s) {
 				return types.TypeDatetime
 			}

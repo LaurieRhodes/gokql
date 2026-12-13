@@ -86,7 +86,6 @@ func applyDiffPatternsText(e *Engine, in *types.Table, args []string, _ *types.S
 
 	// rows: tokens and set
 	var toks [][]string
-	var full []int // token count before truncation
 	var isTrue []bool
 	for _, r := range in.Rows {
 		v, err := evalExpr(e, cond, &in.Schema, r)
@@ -99,7 +98,6 @@ func applyDiffPatternsText(e *Engine, in *types.Table, args []string, _ *types.S
 		}
 		s, _ := r[col].(string)
 		f := strings.Fields(s)
-		full = append(full, len(f))
 		if len(f) > P {
 			f = f[:P]
 		}

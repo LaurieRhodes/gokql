@@ -149,10 +149,9 @@ func applyDiffPatterns(e *Engine, in *types.Table, args []string, _ *types.Schem
 		}
 	}
 	type pat struct {
-		items  pattern
-		a, b   float64
-		rows   bitset
-		closed bool
+		items pattern
+		a, b  float64
+		rows  bitset
 	}
 	nWords := (len(sub.Rows) + 63) / 64
 	frequent := func(a, b float64) bool {

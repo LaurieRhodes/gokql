@@ -13,11 +13,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	parquet "github.com/parquet-go/parquet-go"
-	"github.com/parquet-go/parquet-go/format"
 
 	"github.com/LaurieRhodes/gokql/pkg/types"
 )
@@ -329,43 +327,4 @@ func baseNameNoExt(path string) string {
 		name = name[:len(name)-len(ext)]
 	}
 	return name
-}
-
-// parquetLogicalTypeInfo returns a descriptive string for the logical type (for debugging).
-func parquetLogicalTypeInfo(lt *format.LogicalType) string {
-	if lt == nil {
-		return "none"
-	}
-	var parts []string
-	if lt.UTF8 != nil {
-		parts = append(parts, "UTF8")
-	}
-	if lt.Timestamp != nil {
-		parts = append(parts, "Timestamp")
-	}
-	if lt.Date != nil {
-		parts = append(parts, "Date")
-	}
-	if lt.Integer != nil {
-		parts = append(parts, fmt.Sprintf("Int(%d,%v)", lt.Integer.BitWidth, lt.Integer.IsSigned))
-	}
-	if lt.Decimal != nil {
-		parts = append(parts, fmt.Sprintf("Decimal(%d,%d)", lt.Decimal.Precision, lt.Decimal.Scale))
-	}
-	if lt.UUID != nil {
-		parts = append(parts, "UUID")
-	}
-	if lt.Json != nil {
-		parts = append(parts, "JSON")
-	}
-	if lt.List != nil {
-		parts = append(parts, "List")
-	}
-	if lt.Map != nil {
-		parts = append(parts, "Map")
-	}
-	if len(parts) == 0 {
-		return "unknown"
-	}
-	return strings.Join(parts, ",")
 }

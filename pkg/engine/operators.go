@@ -990,16 +990,6 @@ func percentileFirstPct(f string) int {
 	return 0
 }
 
-// aggExprName extracts a name for an expression (for auto-naming percentile columns).
-func aggExprName(expr parser.Expr) string {
-	switch e := expr.(type) {
-	case *parser.ColumnRef:
-		return e.Name
-	default:
-		return "expr"
-	}
-}
-
 func randInt(n int) int {
 	return rand.Intn(n)
 }

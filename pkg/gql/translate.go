@@ -245,8 +245,7 @@ func splitComponents(seg []clause) []clause {
 		for i := range comp {
 			comp[i] = i
 		}
-		var find func(int) int
-		find = func(i int) int {
+		find := func(i int) int {
 			for comp[i] != i {
 				i = comp[i]
 			}
@@ -1672,7 +1671,7 @@ func (t *tr) emitX(x expr, hook func(expr) (string, bool, error)) (string, error
 			}
 			parts = append(parts, w, th)
 		}
-		els := "dynamic(null)"
+		var els string
 		if e.els != nil {
 			s, err := rec(e.els)
 			if err != nil {

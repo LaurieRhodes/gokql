@@ -86,11 +86,11 @@ func (*DeleteRecordsCmd) statementNode() {}
 func parseDeleteRecords(rest string) (Statement, error) {
 	idx := strings.Index(rest, "<|")
 	if idx < 0 {
-		return nil, fmt.Errorf(".delete table: expected .delete table T records <| T | where ...")
+		return nil, fmt.Errorf(".delete table: expected .delete table T records <| T | where <predicate>")
 	}
 	head := strings.Fields(rest[:idx])
 	if len(head) < 2 || !strings.EqualFold(head[1], "records") {
-		return nil, fmt.Errorf(".delete table: expected .delete table T records <| T | where ...")
+		return nil, fmt.Errorf(".delete table: expected .delete table T records <| T | where <predicate>")
 	}
 	cmd := &DeleteRecordsCmd{TableName: head[0]}
 	if len(head) > 2 {

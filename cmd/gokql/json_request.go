@@ -88,7 +88,7 @@ func (st *replState) runJSONRequests(reqs []jsonRequest, single bool, w io.Write
 		b.WriteString("\n]")
 	}
 	b.WriteByte('\n')
-	w.Write(b.Bytes())
+	_, _ = w.Write(b.Bytes())
 	return allOK
 }
 

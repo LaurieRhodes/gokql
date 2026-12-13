@@ -252,14 +252,12 @@ func (e *Engine) commitWithPolicies(pend []*pendingAppend) (*types.Table, error)
 		return nil, err
 	}
 	var chain []*pendingAppend
-	var txRuns []policyRun
 	for _, p := range pend {
 		chain = append(chain, p)
 		for _, r := range e.runPolicies(all, p, true, 0) {
 			if r.err != nil {
 				return nil, fmt.Errorf("%w (transactional update policy: nothing was written)", r.err)
 			}
-			txRuns = append(txRuns, r)
 			if r.p != nil {
 				chain = append(chain, r.p)
 			}

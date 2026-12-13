@@ -68,10 +68,6 @@ func searchTermMatches(s, term string, cs bool) bool {
 	}
 }
 
-var searchRegexCache = struct {
-	m map[string]*regexp.Regexp
-}{m: map[string]*regexp.Regexp{}}
-
 // searchWildcardRegex compiles a term with an inner wildcard, Lab*PC,
 // to \bLab.*PC\b (leading/trailing * drop the boundary on that side).
 func searchWildcardRegex(term string, cs bool) (*regexp.Regexp, error) {

@@ -85,7 +85,9 @@ func IsEmpty(op OpType, a, b *s2.ShapeIndex, opts BooleanOptions) bool {
 	var empty bool
 	o := NewBooleanOperation(op, opts)
 	o.resultEmpty = &empty
-	o.Build(a, b)
+	// As in S2's S2BooleanOperation::IsEmpty, the build error is ignored:
+	// resultEmpty carries the answer.
+	_ = o.Build(a, b)
 	return empty
 }
 

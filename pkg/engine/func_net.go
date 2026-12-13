@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"compress/zlib"
 	"crypto/md5"
+	crand "crypto/rand"
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/base64"
@@ -1372,7 +1373,7 @@ func evalNetFuncExtended(eng *Engine, fc *parser.FuncCall, schema *types.Schema,
 	case "new_guid":
 		// Generate a v4 UUID
 		b := make([]byte, 16)
-		rand.Read(b)
+		_, _ = crand.Read(b)        // never fails on supported platforms
 		b[6] = (b[6] & 0x0f) | 0x40 // version 4
 		b[8] = (b[8] & 0x3f) | 0x80 // variant 10
 		return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",
