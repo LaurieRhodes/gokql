@@ -294,7 +294,7 @@ func computeAgg(eng *Engine, agg parser.Aggregation, rows []types.Row, schema *t
 		}
 		argType := inferExprType(eng, agg.Args[0], schema)
 		seen := make(map[string]bool)
-		var values []interface{}
+		values := []interface{}{} // an empty group is [], not null (ADX)
 		for _, row := range rows {
 			val, err := evalExpr(eng, agg.Args[0], schema, row)
 			if err != nil || val == nil {
@@ -330,7 +330,7 @@ func computeAgg(eng *Engine, agg parser.Aggregation, rows []types.Row, schema *t
 			return nil, err
 		}
 		argType := inferExprType(eng, agg.Args[0], schema)
-		var values []interface{}
+		values := []interface{}{} // an empty group is [], not null (ADX)
 		for _, row := range rows {
 			val, err := evalExpr(eng, agg.Args[0], schema, row)
 			if err != nil || val == nil {
@@ -409,7 +409,7 @@ func computeAgg(eng *Engine, agg parser.Aggregation, rows []types.Row, schema *t
 		}
 		argType := inferExprType(eng, agg.Args[0], schema)
 		seen := make(map[string]bool)
-		var values []interface{}
+		values := []interface{}{} // an empty group is [], not null (ADX)
 		for _, row := range rows {
 			predVal, err := evalExpr(eng, agg.Args[1], schema, row)
 			if err != nil {
@@ -449,7 +449,7 @@ func computeAgg(eng *Engine, agg parser.Aggregation, rows []types.Row, schema *t
 			return nil, err
 		}
 		argType := inferExprType(eng, agg.Args[0], schema)
-		var values []interface{}
+		values := []interface{}{} // an empty group is [], not null (ADX)
 		for _, row := range rows {
 			predVal, err := evalExpr(eng, agg.Args[1], schema, row)
 			if err != nil {

@@ -394,6 +394,24 @@ func TestDatatableRowsAreNotDropped(t *testing.T) {
 	expectRows(t, tbl, 0)
 }
 
+// A group in which no value qualifies gives an empty array, as in ADX,
+// not null: make_set_if with a false predicate, or only null values.
+func TestMakeListEmptyGroupIsEmptyArray(t *testing.T) {
+	tbl := queryResult(t, `datatable (K: long, X: long) [1, 1] | summarize S = make_set_if(X, X > 5), L = make_list_if(X, X > 5) by K`)
+	expectRows(t, tbl, 1)
+	for i, name := range []string{"make_set_if", "make_list_if"} {
+		if got := fmt.Sprint(tbl.Rows[0][i+1]); got != "[]" {
+			t.Errorf("%s over no qualifying rows = %s, want []", name, got)
+		}
+	}
+	tbl = queryResult(t, `datatable (K: long, X: dynamic) [1, dynamic(null)] | summarize S = make_set(X), L = make_list(X) by K`)
+	for i, name := range []string{"make_set", "make_list"} {
+		if got := fmt.Sprint(tbl.Rows[0][i+1]); got != "[]" {
+			t.Errorf("%s over only nulls = %s, want []", name, got)
+		}
+	}
+}
+
 func TestDatatableFuncCallLiteral(t *testing.T) {
 	tbl := queryResult(t, `datatable (D: datetime) [datetime(2016-12-31T06:00)]`)
 	expectRows(t, tbl, 1)
