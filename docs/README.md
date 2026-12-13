@@ -13,13 +13,14 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 |---|---|
 | [Agent memory](skills/agent-memory.md) | Keeping tasks, findings, decisions and corrections across sessions, with sources and dependency links |
 | [Research register](skills/research-register.md) | Testing claims, with standing derived from independent lines of evidence and broken premises voiding the tests that assumed them |
+| [Exploratory reasoning](skills/exploratory-reasoning.md) | Answering questions that depend on definitions, by testing every combination of alternatives and tracking which results rest on doubtful assumptions |
 
 ## Use cases
 
 | Page | For |
 |---|---|
 | [Research knowledge graphs](use-cases/research-graphs.md) | Claims linked to evidence, competing hypotheses, corrections that cascade |
-| [Exploratory reasoning](use-cases/exploratory-reasoning.md) | Generating hypotheses from alternative definitions, testing every variant by query, propagating doubt, ranking what to check next |
+| [Exploratory reasoning by hand](use-cases/exploratory-reasoning.md) | Generating hypotheses from alternative definitions, testing every variant by query, propagating doubt, ranking what to check next |
 | [A local cluster](use-cases/local-cluster.md) | Specialised databases kept apart and queried together |
 
 ## Other uses

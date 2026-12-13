@@ -1,0 +1,125 @@
+// Exploratory reasoning: tables and stored functions.
+//
+// A question is explored by listing the definitions its answer depends
+// on (axes, each with alternative values) and testing every
+// combination. Each value can bring an assumption with it; when an
+// assumption falls into doubt, every result that rested on it is shown
+// as stale. Nothing is overwritten: a change is a new row with the same
+// key, and the functions read the latest row.
+//
+// Run once on a new database; it is safe to run again. Statements are
+// separated by blank lines. With the gokql MCP tool, send each statement
+// as one element of the csl array; with the CLI, pipe this file:
+// gokql -db <dir> < setup.kql
+
+.create-merge table Axes (Family: string, Axis: string, Value: string, Prior: real, Assumes: string, Status: string, Note: string, SessionId: string)
+
+.create-merge table Assumptions (Id: string, Statement: string, Status: string, Source: string, SessionId: string)
+
+.create-merge table Results (Id: string, Family: string, Signature: string, Def: dynamic, Prior: real, Assumes: dynamic, Verdict: string, Score: real, Metric: string, Method: string, Source: string, SessionId: string)
+
+.create-or-alter function with (folder = "explore", docstring = "Active axis values, latest row per family, axis and value") LatestAxes() {
+    Axes | summarize arg_max(_TimeReceived, *) by Family, Axis, Value | where Status == "active"
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Latest row per assumption") LatestAssumptions() {
+    Assumptions | summarize arg_max(_TimeReceived, *) by Id
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Latest row per tested variant, without retracted results") LatestResults() {
+    Results | summarize arg_max(_TimeReceived, *) by Id | where Verdict != "retracted"
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Every combination of the family's active axis values, with its signature, definitions, prior and assumptions") Combinations(family: string) {
+    let values = LatestAxes() | where Family == family;
+    let axes = values
+        | summarize Vals = make_list(Value) by Axis
+        | order by Axis asc
+        | serialize
+        | extend Size = array_length(Vals)
+        | extend LogCum = row_cumsum(log(todouble(Size)))
+        | extend Stride = tolong(round(exp(LogCum - log(todouble(Size)))));
+    let n = toscalar(axes | summarize tolong(round(exp(sum(log(todouble(Size)))))));
+    range Idx from 0 to n - 1 step 1
+    | extend k = 1
+    | join kind=inner (axes | extend k = 1) on k
+    | extend Value = tostring(Vals[(Idx / Stride) % Size])
+    | join kind=inner (values | project Axis, Value, Prior, Assumes) on Axis, Value
+    | summarize Parts = make_list(strcat(Axis, "=", Value)), Def = make_bag(bag_pack(Axis, Value)),
+                LogPrior = sum(log(iff(Prior > 0, Prior, 1.0))), Assumes = make_set_if(Assumes, isnotempty(Assumes)) by Idx
+    | extend Signature = strcat_array(array_sort_asc(Parts), ";")
+    | project Family = family, Id = strcat(family, ":", Signature), Signature, Def, Prior = round(exp(LogPrior), 4), Assumes
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Combinations of the family not yet tested") Pending(family: string) {
+    Combinations(family)
+    | join kind=leftanti (Results | summarize arg_max(_TimeReceived, *) by Id | project Id) on Id
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Every result, Effective = stale when an assumption it rests on is in doubt or refuted") Effective() {
+    let bad = LatestAssumptions() | where Status in ("in-doubt", "refuted") | project A = Id;
+    let r = LatestResults();
+    let broken = r
+        | mv-expand A = Assumes to typeof(string)
+        | join kind=inner (bad) on A
+        | summarize BrokenPremises = make_set(A) by Id;
+    r
+    | join kind=leftouter (broken) on Id
+    | extend BrokenPremises = coalesce(BrokenPremises, dynamic([]))
+    | extend Effective = iff(array_length(BrokenPremises) > 0 and Verdict != "refutes", "stale", Verdict)
+    | project Id, Family, Signature, Verdict, Effective, Score, Metric, Prior, Assumes, BrokenPremises
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Summary of the tested variants of a family that share every definition in sig (axis=value pairs separated by ;)") Region(family: string, sig: string) {
+    let parts = split(sig, ";");
+    Effective()
+    | where Family == family and array_length(set_difference(parts, split(Signature, ";"))) == 0
+    | summarize Variants = count(), Effective = make_set(Effective), MinScore = min(Score), MaxScore = max(Score)
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Supported variants of a family, least expected first") Surprise(family: string) {
+    Effective()
+    | where Family == family and Effective == "supports"
+    | extend Surprise = round(1 - Prior, 2)
+    | order by Surprise desc, Id asc
+    | project Signature, Prior, Score, Surprise
+}
+
+.create-or-alter function with (folder = "explore", docstring = "What to do next for a family: test untested variants, verify assumptions by how many live results rest on them, re-test stale results") Frontier(family: string) {
+    let eff = Effective() | where Family == family;
+    let leverage = eff
+        | where Effective != "refutes"
+        | mv-expand A = Assumes to typeof(string)
+        | summarize Leverage = dcount(Id) by Id = A;
+    let pending = toscalar(Pending(family) | count);
+    union
+        (print Priority = 1, Action = "test", Target = family, Leverage = pending, Detail = strcat(tostring(pending), " variants untested")
+         | where Leverage > 0),
+        (LatestAssumptions() | where Status in ("unverified", "in-doubt")
+         | join kind=inner (leverage) on Id
+         | project Priority = 2, Action = "verify", Target = Id, Leverage, Detail = Statement),
+        (eff | where Effective == "stale" and Verdict == "supports"
+         | project Priority = 3, Action = "re-test", Target = Signature, Leverage = tolong(0),
+                   Detail = strcat("rests on ", strcat_array(BrokenPremises, ", ")))
+    | order by Priority asc, Leverage desc, Target asc
+}
+
+.create-or-alter function with (folder = "explore", docstring = "Problems to fix before a session ends") ExploreLint() {
+    let assumed = union
+        (LatestAxes() | where isnotempty(Assumes) | project A = Assumes),
+        (LatestResults() | mv-expand A = Assumes to typeof(string) | project A)
+        | distinct A;
+    union
+        (Results | summarize arg_max(_TimeReceived, *) by Id
+         | where Verdict !in ("supports", "weakens", "refutes", "neutral", "retracted")
+         | project Problem = strcat("verdict \"", Verdict, "\" is not supports, weakens, refutes, neutral or retracted"), Id),
+        (LatestResults() | where isempty(Method) or isempty(Source)
+         | project Problem = "result has no Method or no Source", Id),
+        (Axes | summarize arg_max(_TimeReceived, *) by Family, Axis, Value
+         | where Status !in ("active", "dropped")
+         | project Problem = strcat("axis value status \"", Status, "\" is neither active nor dropped"), Id = strcat(Family, ":", Axis, "=", Value)),
+        (LatestAssumptions() | where Status !in ("unverified", "verified", "in-doubt", "refuted")
+         | project Problem = strcat("assumption status \"", Status, "\" is not unverified, verified, in-doubt or refuted"), Id),
+        (assumed | join kind=leftanti (LatestAssumptions() | project A = Id) on A
+         | project Problem = "assumption is referenced but not recorded", Id = A)
+}

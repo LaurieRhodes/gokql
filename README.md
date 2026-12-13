@@ -20,8 +20,8 @@ gokql -db ./notes -mode jsonl -e 'Findings | where Confidence == "tested"'
 | Use | What gokql gives you | Start here |
 |---|---|---|
 | **Agent memory** | A store an LLM reads and writes in a language it already knows: append-only history, current state by query, provenance links, semantic search | [agent memory](docs/skills/agent-memory.md) and its [skill](skills/agent-memory/SKILL.md) |
-| **Research knowledge graphs** | Facts linked to their sources, competing hypotheses side by side, queried as graphs (KQL, GQL or openCypher) | [research graphs](docs/use-cases/research-graphs.md) |
-| **Exploratory reasoning** | Hypotheses generated from alternative definitions, tested by queries, with doubt propagating along if/then edges and a frontier of what to check next | [exploratory reasoning](docs/use-cases/exploratory-reasoning.md) |
+| **Research knowledge graphs** | Facts linked to their sources, competing hypotheses side by side, queried as graphs (KQL, GQL or openCypher) | [research graphs](docs/use-cases/research-graphs.md) and the [research register](docs/skills/research-register.md) skill |
+| **Exploratory reasoning** | Hypotheses generated from alternative definitions, tested by queries, with doubt propagating along if/then edges and a frontier of what to check next | [exploratory reasoning](docs/skills/exploratory-reasoning.md) and its [skill](skills/exploratory-reasoning/SKILL.md) |
 | **A local "cluster"** | Several specialised databases queried together with `database()` and `cluster()` | [local cluster](docs/use-cases/local-cluster.md) |
 
 Other uses: [security data triage](docs/other-uses/security-triage.md) over exported logs, and [KQL development](docs/other-uses/kql-development.md), testing Sentinel and ADX queries offline.
