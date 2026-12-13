@@ -273,6 +273,19 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error: reading stdin: %v\n", err)
 			os.Exit(1)
 		}
+		if reqs, single, ok := parseJSONRequests(data); ok {
+			// main's defers close the catalog on return; os.Exit skips
+			// them, so the failure path closes explicitly.
+			if !st.runJSONRequests(reqs, single, st.output) {
+				st.closeOutput()
+				if dbPath != "" {
+					engine.WaitForAllMaterializedViewMaintenance(dbPath)
+				}
+				st.closeCatalog()
+				os.Exit(1)
+			}
+			return
+		}
 		failed := false
 		for _, q := range scriptStatements(string(data)) {
 			if err := st.dispatch(q); err != nil {

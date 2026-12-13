@@ -3028,8 +3028,23 @@ func parseDataTableStatement(source string, remaining []string) (Statement, erro
 	}
 	valuesPart := rest[valStart+1 : valEnd]
 
+	// Nothing may follow the value list: KQL's datatable takes exactly
+	// one [...] holding every value row after row. Text after the
+	// closing ']' used to be dropped silently -- found 2026-12-13, when
+	// writers sending one bracket per row, [...],[...], lost every row
+	// after the first while .set-or-append reported success.
+	if tail := strings.TrimSpace(rest[valEnd+1:]); tail != "" {
+		if strings.HasPrefix(tail, ",") && strings.HasPrefix(strings.TrimSpace(tail[1:]), "[") {
+			return nil, fmt.Errorf("datatable: one [...] per row is not KQL syntax; put every value in a single [...], row after row")
+		}
+		return nil, fmt.Errorf("datatable: unexpected text after the value list: %q", truncateForError(tail))
+	}
+
 	// Split values respecting strings
 	values := splitDataTableValues(valuesPart)
+	if n := len(schema.Columns); len(values)%n != 0 {
+		return nil, fmt.Errorf("datatable: %d values do not fill whole rows of %d columns (last row has %d)", len(values), n, len(values)%n)
+	}
 
 	dt := &DataTableOp{Schema: schema, Values: values}
 	query := &Query{
@@ -4888,4 +4903,12 @@ func toFloatLiteral(v interface{}) (float64, bool) {
 		return float64(x), true
 	}
 	return 0, false
+}
+
+// truncateForError shortens text quoted in an error message.
+func truncateForError(s string) string {
+	if len(s) > 60 {
+		return s[:60] + "..."
+	}
+	return s
 }

@@ -376,6 +376,24 @@ func TestDatatableRejectsNonConstantCall(t *testing.T) {
 	}
 }
 
+// TestDatatableRowsAreNotDropped guards the silent row loss found
+// 2026-12-13: values after the first ']' were ignored and a short last
+// row was padded, both without an error.
+func TestDatatableRowsAreNotDropped(t *testing.T) {
+	tbl := queryResult(t, `datatable (Id: string, Claim: string, N: long) ["A", "x, (y); +/- 0.4 deg", 1, "B", "p; q (r), s", 2, "C", "[bracketed], text", 3]`)
+	expectRows(t, tbl, 3)
+	if tbl.Rows[2][1] != "[bracketed], text" {
+		t.Errorf("third claim mangled: %v", tbl.Rows[2][1])
+	}
+	queryError(t, `datatable (Id: string, N: long) ["A", 1], ["B", 2]`)
+	queryError(t, `datatable (Id: string, N: long) ["A", 1, "B"]`)
+	queryError(t, `datatable (Id: string, N: long) ["A", 1] trailing`)
+	tbl = queryResult(t, `datatable (Id: string, N: long) ["A", 1] | where N == 1`)
+	expectRows(t, tbl, 1)
+	tbl = queryResult(t, `datatable (Id: string) []`)
+	expectRows(t, tbl, 0)
+}
+
 func TestDatatableFuncCallLiteral(t *testing.T) {
 	tbl := queryResult(t, `datatable (D: datetime) [datetime(2016-12-31T06:00)]`)
 	expectRows(t, tbl, 1)
