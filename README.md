@@ -107,7 +107,7 @@ that would embed Python or R or need database drivers.
 
 ## Install
 
-Requires Go 1.24.9 or later.
+gokql runs on Linux and macOS. Download `gokql` (and the optional `gokql-mcp` server) for your platform from [Releases](https://github.com/LaurieRhodes/gokql/releases), or install with Go 1.24.9 or later:
 
 ```bash
 go install github.com/LaurieRhodes/gokql/cmd/gokql@latest

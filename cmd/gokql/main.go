@@ -42,7 +42,8 @@ import (
 	"github.com/LaurieRhodes/gokql/pkg/types"
 )
 
-const version = "0.3.0"
+// version is set by release builds with -ldflags "-X main.version=<tag>".
+var version = "0.3.0"
 
 // buildInfo reports enough to answer "is this binary actually current"
 // without needing to trust a claim from a different session/process —
@@ -583,7 +584,7 @@ func (st *replState) printJSON(t *types.Table) {
 		}
 		b.WriteString("]\n")
 	}
-	st.output.Write(b.Bytes())
+	_, _ = st.output.Write(b.Bytes())
 }
 
 func (st *replState) printJSONL(t *types.Table) {
@@ -592,7 +593,7 @@ func (st *replState) printJSONL(t *types.Table) {
 		b.Reset()
 		appendJSONRow(&b, t.Schema.Columns, row)
 		b.WriteByte('\n')
-		st.output.Write(b.Bytes())
+		_, _ = st.output.Write(b.Bytes())
 	}
 }
 

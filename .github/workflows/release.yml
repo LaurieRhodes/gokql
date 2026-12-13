@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test ./... -count=1 -timeout 900s -skip TestPagePoolStress
+
+      - name: Build binaries
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          mkdir -p dist
+          # Linux and macOS only: pkg/catalog uses Unix file locking and stat.
+          for platform in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            GOOS="${platform%/*}"
+            GOARCH="${platform#*/}"
+            for cmd in gokql gokql-mcp; do
+              out="dist/${cmd}-${GOOS}-${GOARCH}"
+              echo "Building ${out}"
+              CGO_ENABLED=0 GOOS=$GOOS GOARCH=$GOARCH go build \
+                -trimpath -ldflags "-s -w -X main.version=${VERSION#v}" \
+                -o "$out" "./cmd/${cmd}"
+            done
+          done
+          cd dist && sha256sum * > checksums.txt
+
+      - name: Attach binaries to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

@@ -43,7 +43,8 @@ import (
 	"github.com/LaurieRhodes/gokql/pkg/config"
 )
 
-const version = "0.2.0"
+// version is set by release builds with -ldflags "-X main.version=<tag>".
+var version = "0.2.0"
 
 type database struct {
 	path     string
