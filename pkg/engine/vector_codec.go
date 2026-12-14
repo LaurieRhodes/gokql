@@ -106,19 +106,17 @@ func decodeCompactVector(s string) ([]float64, bool) {
 	// one-to-one and rejects that class of corruption outright.
 	payload := s[len(vectorPrefix):]
 
-	// Reject anything outside the base64 alphabet BEFORE decoding.
 	// Go's decoder skips \r and \n by design (a MIME convenience), so
-	// "kql.vec32:\n" decodes happily as a zero-length vector and
-	// whitespace anywhere in a payload is silently ignored. Found by
-	// FuzzDecodeCompactVector. Same motivation as Strict() below: a
-	// stored vector must have exactly one representation.
-	for i := 0; i < len(payload); i++ {
-		c := payload[i]
-		ok := (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-			(c >= '0' && c <= '9') || c == '+' || c == '/' || c == '='
-		if !ok {
-			return nil, false
-		}
+	// "kql.vec32:\n" would decode happily as a zero-length vector and
+	// whitespace anywhere in a payload would be silently ignored. Found
+	// by FuzzDecodeCompactVector. Same motivation as Strict() below: a
+	// stored vector must have exactly one representation. Every other
+	// byte outside the base64 alphabet is already a decode error, so
+	// only these two need rejecting here; checking each byte against
+	// the alphabet in a loop cost more than the decode and the
+	// similarity together on a 768-dim ranking.
+	if strings.IndexByte(payload, '\r') >= 0 || strings.IndexByte(payload, '\n') >= 0 {
+		return nil, false
 	}
 
 	raw, err := base64.StdEncoding.Strict().DecodeString(payload)
