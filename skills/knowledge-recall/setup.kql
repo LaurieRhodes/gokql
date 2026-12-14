@@ -38,11 +38,15 @@
 
 .create-or-alter function with (folder = "recall", docstring = "The k current chunks closest in meaning to the question, with citations") Recall(question: string, k: long) {
     let q = embed_text(question);
+    let current = CurrentChunks();
+    let currentIds = current | project Id;
     ChunkEmbeddings
-    | join kind=inner (CurrentChunks()) on Id
-    | extend Score = round(series_cosine_similarity(Embedding, q), 3)
+    | where Id in (currentIds)
+    | extend Score = series_cosine_similarity(Embedding, q)
     | top k by Score desc
-    | project Score, Id, HeadingTrail, Text, Cite
+    | join kind=inner (current) on Id
+    | order by Score desc
+    | project Score = round(Score, 3), Id, HeadingTrail, Text, Cite
 }
 
 .create-or-alter function with (folder = "recall", docstring = "Current chunks with a word beginning with each term given (separated by spaces; migration matches migrations), with citations") Lookup(terms: string) {

@@ -8,7 +8,8 @@ or to an endpoint the [callout policy](security.md) allows.
 
 | Surface | Standard KQL? | What it does |
 |---|---|---|
-| `series_cosine_similarity(a, b)`, `series_dot_product(a, b)` | Yes | Compare two vectors |
+| `series_cosine_similarity(a, b[, magnitude_a[, magnitude_b]])`, `series_dot_product(a, b)` | Yes | Compare two vectors |
+| `.alter column T.C policy encoding type='Vector16'` | Yes | Store a vector column in 16 bits |
 | `evaluate ai_embeddings(Text, ConnectionString)` | Yes | Embed a column through an endpoint, or gokql's embedder |
 | `evaluate ai_chat_completion(Messages, ConnectionString)` / `ai_chat_completion_prompt(Prompt, ...)` | Yes | Ask a chat model, once per row |
 | `embed_text("...")` | gokql | Embed one string with gokql's embedder |
@@ -83,6 +84,37 @@ Filter before ranking (by project, date, source) to search a subset.
 `embed_text` is evaluated once per statement for a constant argument,
 not once per row. Measure a similarity threshold for your model and
 corpus before relying on one: scores are relative.
+
+## Search speed and storage
+
+A similarity search reads and decodes every stored vector, so its
+time grows with the number of vectors and their size. On a laptop
+(24 cores), ranking 171,000 768-dimension vectors took about 0.2
+seconds. These keep it fast:
+
+- **Keep `extend Score = series_cosine_similarity(...)` directly
+  before `top`.** That shape is scored chunk by chunk without building
+  a row per vector. A `project` or `join` between the two loses it:
+  take the top rows first and join afterwards, as above.
+- **Store vectors in 16 bits.** `.alter column ChunkEmbeddings.Embedding
+  policy encoding type='Vector16'` makes every later write into the
+  column store numeric arrays as bfloat16, as ADX's Vector16 does:
+  half the bytes of the default 32-bit form, about three significant
+  digits per element, which ranking does not notice. Rows written
+  before the policy keep their form until `.compact table T`.
+  `type='Null'` returns the column to the default.
+- **Pass the magnitudes when you know them.** If the vectors are
+  normalised to length 1, `series_cosine_similarity(Embedding, q, 1, 1)`
+  skips computing them.
+- **Use a smaller model for large corpora on CPU.** Embedding the
+  corpus is the slow part without a GPU, and a small retrieval model
+  (about 33M parameters, 384 dimensions) embeds several times faster
+  than a 137M one with little loss in ranking. Questions are short, so
+  embedding one costs milliseconds either way.
+- **Use the model's prefixes.** Many retrieval models expect one
+  prefix on documents and another on questions (`search_document:` and
+  `search_query:` for nomic-embed-text, `passage:` and `query:` for
+  E5) and rank worse without them.
 
 `gokql -db DIR -embed-eval cases.json` measures retrieval quality
 (recall@K and MRR) against a set of hand-written queries whose
