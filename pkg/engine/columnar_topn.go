@@ -343,7 +343,11 @@ func rowFromVecs(vecs []*colVec, rowIdx int) types.Row {
 // unsorted).
 func (e *Engine) topNExtent(tableName string, ext catalog.ExtentEntry, plan *colTopNPlan, schema *types.Schema,
 	scanCols []string, colPos map[string]int, spec *sortSpec,
-	zoneFilter *vortex.RowFilter) ([]types.Row, error) {
+	zoneFilter *vortex.RowFilter, chunkWorkers int) ([]types.Row, error) {
+
+	if chunkWorkers > 1 {
+		return e.topNExtentParallel(tableName, ext, plan, schema, scanCols, colPos, spec, zoneFilter, chunkWorkers)
+	}
 
 	clauseVecPos := make([]int, len(plan.clauses))
 	for i, clause := range plan.clauses {
@@ -537,7 +541,7 @@ func (e *Engine) runColumnarTopN(tableDef *catalog.Table, plan *colTopNPlan, all
 			semCh <- struct{}{}
 			defer func() { <-semCh }()
 			candidates[i], errs[i] = e.topNExtent(tableDef.Name, tableDef.Extents[i], plan, schema,
-				scanCols, colPos, spec, zoneFilter)
+				scanCols, colPos, spec, zoneFilter, chunkWorkersFor(workers))
 		}(i)
 	}
 	wg.Wait()

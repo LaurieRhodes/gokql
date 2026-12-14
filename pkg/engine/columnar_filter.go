@@ -148,7 +148,8 @@ func (e *Engine) runColumnarFilter(tableDef *catalog.Table, preds []exactPred, a
 			defer wg.Done()
 			semCh <- struct{}{}
 			defer func() { <-semCh }()
-			parts[i], errs[i] = e.filterExtent(tableDef.Name, tableDef.Extents[i], preds, schema, scanCols, colPos, zoneFilter)
+			parts[i], errs[i] = e.filterExtent(tableDef.Name, tableDef.Extents[i], preds, schema, scanCols, colPos, zoneFilter,
+				chunkWorkersFor(workers))
 		}(i)
 	}
 	wg.Wait()
@@ -169,22 +170,21 @@ func (e *Engine) runColumnarFilter(tableDef *catalog.Table, preds []exactPred, a
 }
 
 func (e *Engine) filterExtent(tableName string, ext catalog.ExtentEntry, preds []exactPred, schema *types.Schema,
-	scanCols []string, colPos map[string]int, zoneFilter *vortex.RowFilter) ([]types.Row, error) {
+	scanCols []string, colPos map[string]int, zoneFilter *vortex.RowFilter, chunkWorkers int) ([]types.Row, error) {
 
 	predColIdx := make([]bool, len(scanCols))
 	for _, p := range preds {
 		predColIdx[colPos[p.col]] = true
 	}
-	memos := make([]strMemo, len(preds))
 	iter, f, _, err := e.openExtentChunks(ext.FilePath, scanCols, zoneFilter)
 	if err != nil {
 		return nil, fmt.Errorf("scan extent %s: %w", ext.ID, err)
 	}
 	defer f.Close()
 
-	var rows []types.Row
-	for iter.Next() {
-		chunk := iter.Result()
+	// One chunk: predicate columns first, the rest only when a row
+	// survives, and the surviving rows boxed.
+	filterChunk := func(chunk *vortex.ScanResult, memos []strMemo) ([]types.Row, error) {
 		vecs := make([]*colVec, len(scanCols))
 		decodeOne := func(i int, name string) error {
 			arr, ok := chunk.Columns[name]
@@ -220,7 +220,7 @@ func (e *Engine) filterExtent(tableName string, ext catalog.ExtentEntry, preds [
 			}
 		}
 		if !any {
-			continue
+			return nil, nil
 		}
 		for i, name := range scanCols {
 			if !predColIdx[i] {
@@ -229,14 +229,57 @@ func (e *Engine) filterExtent(tableName string, ext catalog.ExtentEntry, preds [
 				}
 			}
 		}
+		var rows []types.Row
 		for row := 0; row < chunk.RowCount; row++ {
 			if sel[row] {
 				rows = append(rows, rowFromVecs(vecs, row))
 			}
 		}
+		return rows, nil
 	}
-	if err := iter.Err(); err != nil {
-		return nil, fmt.Errorf("scan iteration %s: %w", ext.FilePath, err)
+
+	if chunkWorkers <= 1 {
+		memos := make([]strMemo, len(preds))
+		var rows []types.Row
+		for iter.Next() {
+			r, err := filterChunk(iter.Result(), memos)
+			if err != nil {
+				return nil, err
+			}
+			rows = append(rows, r...)
+		}
+		if err := iter.Err(); err != nil {
+			return nil, fmt.Errorf("scan iteration %s: %w", ext.FilePath, err)
+		}
+		return rows, nil
+	}
+
+	workerMemos := make([][]strMemo, chunkWorkers)
+	for w := range workerMemos {
+		workerMemos[w] = make([]strMemo, len(preds))
+	}
+	var mu sync.Mutex
+	byChunk := map[int][]types.Row{}
+	maxIdx := -1
+	err = scanChunksParallel(iter, chunkWorkers, func(w, idx int, chunk *vortex.ScanResult) error {
+		r, err := filterChunk(chunk, workerMemos[w])
+		if err != nil {
+			return err
+		}
+		mu.Lock()
+		byChunk[idx] = r
+		if idx > maxIdx {
+			maxIdx = idx
+		}
+		mu.Unlock()
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scan %s: %w", ext.FilePath, err)
+	}
+	var rows []types.Row
+	for i := 0; i <= maxIdx; i++ {
+		rows = append(rows, byChunk[i]...)
 	}
 	return rows, nil
 }

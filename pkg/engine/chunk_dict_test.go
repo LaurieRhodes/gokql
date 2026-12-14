@@ -43,7 +43,16 @@ func TestChunkDictLargeDictionary(t *testing.T) {
 		`D | where S == "v123" | project N`,
 		`D | where S !in ("v1") | count`,
 		`D | where S startswith "v6999" | summarize C = count() by S | order by S asc`,
-		`D | where N > 5 | top 3 by S desc`,
+		// Each S appears ten times, so a top-N by S alone has ties,
+		// which KQL leaves unordered: compare the keys only there, and
+		// whole rows where the keys are tie-free. The table is one
+		// extent of many chunks, scanned chunk-parallel.
+		`D | where N > 5 | top 3 by S desc | project S`,
+		`D | top 25 by S desc | project S`,
+		`D | where S startswith "v1" | top 40 by S asc | project S`,
+		`D | sort by S desc, N asc | take 12`,
+		`D | top 30 by N desc`,
+		`D | where S in ("v5", "v6") | project N`,
 	}
 	for _, q := range queries {
 		bar := strings.Index(q, "|")
@@ -51,6 +60,13 @@ func TestChunkDictLargeDictionary(t *testing.T) {
 		slow := tableCSV(t, diskQuery(t, eng, q[:bar]+`| where 1 == 1 `+q[bar:]))
 		if fast != slow {
 			t.Errorf("mismatch for %q:\ncolumnar:\n%s\nrow engine:\n%s", q, fast, slow)
+		}
+	}
+	// Tied rows are chosen the same way every time.
+	first := tableCSV(t, diskQuery(t, eng, `D | top 25 by S desc`))
+	for i := 0; i < 5; i++ {
+		if again := tableCSV(t, diskQuery(t, eng, `D | top 25 by S desc`)); again != first {
+			t.Fatalf("top-N with ties differs between runs:\n%s\n%s", first, again)
 		}
 	}
 	tbl := diskQuery(t, eng, `D | where S in ("v1", "v69000", "absent") | count`)
