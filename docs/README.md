@@ -30,6 +30,7 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 |---|---|
 | [Security data triage](other-uses/security-triage.md) | Hunting and summarising exported sign-in logs, cloud findings and alerts |
 | [KQL development](other-uses/kql-development.md) | Writing and testing queries, functions and update policies before they reach ADX |
+| [Small models on a fixed schema](other-uses/small-models.md) | Why a fixed schema lets a small, briefly fine-tuned model run gokql procedures reliably on a CPU |
 
 ## Guides
 
