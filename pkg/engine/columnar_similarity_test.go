@@ -63,8 +63,13 @@ func TestColumnarSimilarityTopN(t *testing.T) {
 		`V | extend sim = series_cosine_similarity(Vec, qv, 1.0, 1.0) | top 5 by sim desc | project Id, sim`,
 		`V | extend sim = series_cosine_similarity(qv, Vec, 2.5) | top 5 by sim desc | project Id, sim`,
 		`V | extend sim = series_cosine_similarity(Vec, qv, real(null), 3.0) | top 5 by sim desc | project Id, sim`,
+		// Computed counts (a let, an expression), as in a function
+		// whose k is a parameter.
+		`V | extend sim = series_cosine_similarity(Vec, qv) | top n by sim desc | project Id, sim`,
+		`V | extend sim = series_cosine_similarity(Vec, qv) | top n + 1 by sim desc | project Id, sim`,
+		`V | extend s = series_dot_product(Vec, qv) | sort by s desc | take n | project Id, s`,
 	}
-	let := `let qv = dynamic([1.0, -1.0, 0.5, 2.0]); `
+	let := `let qv = dynamic([1.0, -1.0, 0.5, 2.0]); let n = 4; `
 	for _, c := range cases {
 		stmt := strings.Replace(c, "V |", "V | where 1 == 1 |", 1)
 		fast := tableCSV(t, diskQuery(t, eng, let+c))

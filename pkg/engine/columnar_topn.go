@@ -265,18 +265,32 @@ func planColumnarTopN(eng *Engine, ops []parser.Operator, schema *types.Schema) 
 			return nil
 		}
 		take, ok := ops[i+1].(*parser.TakeOp)
-		if !ok || take.CountExpr != nil {
+		if !ok {
 			return nil
 		}
 		plan.clauses = op.Clauses
 		plan.n = take.Count
+		if take.CountExpr != nil {
+			// A computed count (a function parameter, a let), evaluated
+			// as the row engine's take does; on error the row path
+			// reports it.
+			n, err := eng.evalCount("take", take.CountExpr)
+			if err != nil {
+				return nil
+			}
+			plan.n = n
+		}
 		plan.consumed = i + 2
 	case *parser.TopOp:
-		if op.CountExpr != nil {
-			return nil
-		}
 		plan.clauses = []parser.OrderClause{{Column: op.By, Expr: op.ByExpr, Desc: op.Desc, Nulls: op.Nulls}}
 		plan.n = op.Count
+		if op.CountExpr != nil {
+			n, err := eng.evalCount("top", op.CountExpr)
+			if err != nil {
+				return nil
+			}
+			plan.n = n
+		}
 		plan.consumed = i + 1
 	default:
 		return nil
