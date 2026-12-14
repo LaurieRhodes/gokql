@@ -65,9 +65,12 @@ type serverConfig struct {
 	// readOnlyDBs marks additional databases served read-only
 	// (server.databases[].readonly).
 	readOnlyDBs map[string]bool
-	addr        string
-	tlsCert     string // empty means plain HTTP
-	tlsKey      string
+	// fileRoots are the folders served queries may read with the file
+	// sources (server.files); none means no local files at all.
+	fileRoots []string
+	addr      string
+	tlsCert   string // empty means plain HTTP
+	tlsKey    string
 }
 
 // resolveDatabase maps a request's "db" field to the filesystem path
@@ -116,6 +119,7 @@ func loadServerConfig(dbPath, addrFlag, dbNameFlag string, verbose bool, explici
 	}
 	cfg.tlsCert, cfg.tlsKey = sv.TLS.Cert, sv.TLS.Key
 	cfg.readOnly = sv.ReadOnly
+	cfg.fileRoots = sv.Files
 	if len(sv.Databases) > 0 {
 		cfg.databases = make(map[string]string, len(sv.Databases))
 		cfg.readOnlyDBs = map[string]bool{}
@@ -302,6 +306,11 @@ func handleKustoRequest(cfg serverConfig, w http.ResponseWriter, r *http.Request
 	eng := engine.New(cat)
 	eng.Verbose = cfg.verbose
 	eng.ReadOnly = cfg.readOnly || cfg.readOnlyDBs[req.Database]
+	// A served query comes from a client: it may read local files only
+	// under server.files, and externaldata over http needs an allowing
+	// callout rule (engine.Serving).
+	eng.Serving = true
+	eng.FileRoots = cfg.fileRoots
 
 	query := req.Query
 	if lang, ref := req.queryLanguage(); lang != "" {

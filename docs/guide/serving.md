@@ -8,7 +8,9 @@ gokql -serve -db ./scope                 # listens on 127.0.0.1:8080
 ```
 
 There is no authentication: read [security](security.md#serving)
-before listening on anything but this machine.
+before listening on anything but this machine. Because any client can
+send any query, served queries cannot read local files or fetch from
+the web unless `gokql.yaml` allows it (below).
 
 ## Protocol
 
@@ -49,10 +51,12 @@ server:
     cert: /etc/gokql/cert.pem
     key: /etc/gokql/key.pem
   databases:                     # more databases on the same endpoint
-    - name: stars
-      path: /data/scopes/stars
-    - name: texts
-      path: /data/scopes/texts
+    - name: catalog
+      path: /data/scopes/catalog
+    - name: articles
+      path: /data/scopes/articles
+  files:                         # folders served queries may read with csv(), externaldata, ...
+    - /data/exports
 ```
 
 `server.databases` serves further databases from the same endpoint,
@@ -95,6 +99,11 @@ makes the database read-only for every client, CLI included.
   nothing is cached between requests.
 - `-readonly` or `server.readonly` makes the server refuse write
   commands; `server.databases[].readonly` does so for one database.
+- Served queries may read local files (`csv()`, `externaldata` with a
+  path, and the other file sources) only under the folders listed in
+  `server.files`, and none when it is absent. `externaldata` over HTTP
+  needs a callout rule that allows it
+  ([security](security.md#serving)).
 - There is no authentication. See [security](security.md#serving).
 
 ## See also

@@ -9,7 +9,8 @@ package engine
 //	              "CanCall": true}]
 //
 // plus ADX's predefined rule that external_data (externaldata) may read
-// anything. A callout is allowed when a rule of its type matches the
+// anything, except for queries served over HTTP (Engine.Serving), which
+// get only the configured rules. A callout is allowed when a rule of its type matches the
 // URI and none of the matching rules denies it; with no matching rule
 // it is refused. Types used here: webapi (http_request,
 // http_request_post), azure_openai (ai_embeddings, ai_chat_completion*
@@ -42,7 +43,14 @@ func (e *Engine) calloutRules() []calloutRule {
 // kind reach uri.
 func (e *Engine) checkCallout(kind, uri string) error {
 	allowed := false
-	for _, r := range append(append([]calloutRule{}, predefinedCallouts...), e.calloutRules()...) {
+	rules := e.calloutRules()
+	if !e.Serving {
+		// ADX's predefined rule lets externaldata reach anything. A
+		// served query comes from a client, so it gets only the rules
+		// the operator wrote.
+		rules = append(append([]calloutRule{}, predefinedCallouts...), rules...)
+	}
+	for _, r := range rules {
 		if !strings.EqualFold(r.CalloutType, kind) {
 			continue
 		}

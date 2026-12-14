@@ -197,6 +197,9 @@ func (e *Engine) inferStorageSchema(name string, args []string, suggestions bool
 			continue
 		}
 		p := strings.TrimPrefix(c, "file://")
+		if err := e.checkFileRead(p); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
 		st, err := os.Stat(p)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)

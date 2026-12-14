@@ -33,7 +33,7 @@ this page explains how it works.
 ```mermaid
 flowchart LR
     M["maintainer<br/>(CLI, writable)"] -- ".set-or-append Articles" --> D[(knowledge base<br/>directory)]
-    D --> S["gokql -serve<br/>readonly, no outbound fetches"]
+    D --> S["gokql -serve<br/>readonly"]
     S -- "api functions over HTTP" --> C1[chatbot]
     S --> C2[application]
 ```
@@ -223,18 +223,13 @@ HB-LEAVE-2  HB-LEAVE-2 v2, Purchased leave (Leave), in effect from 2025-01-01
 
 ### Serving
 
-The served directory's `gokql.yaml` makes the server read-only and
-denies every outbound fetch:
+The served directory's `gokql.yaml` makes the server read-only:
 
 ```yaml
 server:
   addr: 127.0.0.1:8080
   name: handbook
   readonly: true
-callouts:
-  - CalloutType: external_data
-    CalloutUriRegex: .*
-    CanCall: false
 ```
 
 ```bash
@@ -268,11 +263,18 @@ curl -s localhost:8080/v1/rest/query -H 'Content-Type: application/json' \
   ["HB-TRAVEL-1","HB-TRAVEL-1 v1, Taxis after late work (Travel), in effect from 2024-01-01"]]}]}
 ```
 
-Writes and outbound fetches are refused:
+Writes are refused, and so are queries that would read files on the
+server or fetch from the web:
 
 ```text
-.set-or-append Articles <| ...           {"error":"the database is open read-only: write commands are refused"}
-externaldata(...)["https://..."]         {"error":"externaldata: callout to https://example.com/a.csv denied by the callout policy (external_data)"}
+.set-or-append Articles <| ...
+{"error":"the database is open read-only: write commands are refused"}
+
+csv("/etc/hostname")
+{"error":"csv: reading local files is disabled for queries served over HTTP: list the folders served queries may read under server.files in gokql.yaml"}
+
+externaldata(x:string)["https://example.com/a.csv"]
+{"error":"externaldata: callout to https://example.com/a.csv is not allowed: the callout policy has no external_data rule for it. Add one under callouts in gokql.yaml: {CalloutType: external_data, CalloutUriRegex: <regex>, CanCall: true}"}
 ```
 
 These replies were captured from a running server; the column lists
@@ -280,17 +282,26 @@ are shortened.
 
 ## Securing the server
 
-A read-only server refuses writes, and the callout policy stops
-outbound fetches. Neither stops a query from **reading local files**:
-`csv()`, `json()`, `externaldata` with a file path and the other file
-sources read any file the server process can. A chatbot's queries can
-be steered by its users, so:
+A client of the server can send any query, and a chatbot's queries can
+be steered by the people talking to it. The server limits what such
+queries reach:
 
-- **Run the server as a dedicated user** that can read only the
-  knowledge base directory.
-- Keep it on `127.0.0.1`, or behind an authenticating proxy with TLS:
-  `gokql -serve` has no authentication of its own
+- **Writes** are refused when the server is read-only
+  (`server.readonly`).
+- **Files on the server** cannot be read: file sources such as `csv()`
+  and `externaldata` with a path are refused for served queries unless
+  `server.files` lists folders they may read. A knowledge base needs
+  none.
+- **The web** cannot be reached: `externaldata` over HTTP needs a
+  callout rule that allows it, and a knowledge base needs none.
+
+Beyond that:
+
+- Keep the server on `127.0.0.1`, or behind an authenticating proxy
+  with TLS: `gokql -serve` has no authentication of its own
   ([security](../guide/security.md#serving)).
+- Run it as a user that can read only the knowledge base directory, so
+  a mistake in its configuration exposes nothing else.
 - Give the chatbot only the `api` functions in its instructions, and
   have its tool layer reject anything else; the server does not
   restrict which functions or tables a client may call.

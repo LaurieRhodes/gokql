@@ -81,3 +81,21 @@ func TestDocsShowTemplate(t *testing.T) {
 		t.Fatal("docs/reference/configuration.md does not contain config.Template: update its Template section")
 	}
 }
+
+// server.files paths must be absolute, like every other path.
+func TestServerFilesMustBeAbsolute(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, FileName), []byte("server:\n  files:\n    - data\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "server.files") {
+		t.Fatalf("relative server.files: err = %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, FileName), []byte("server:\n  files:\n    - /srv/data\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	f, err := Load(dir)
+	if err != nil || len(f.Server.Files) != 1 || f.Server.Files[0] != "/srv/data" {
+		t.Fatalf("absolute server.files: %+v %v", f, err)
+	}
+}

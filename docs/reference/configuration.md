@@ -51,6 +51,8 @@ This is the file `-write-config` writes; uncomment what you need.
 #   addr: 127.0.0.1:8080
 #   name: notes            # the database name clients send (default: the directory's name)
 #   readonly: true         # refuse write commands from clients
+#   files:                 # folders served queries may read with csv(), externaldata, ...
+#     - /data/exports      # (none by default: served queries read no local files)
 #   tls:
 #     cert: /etc/gokql/cert.pem
 #     key: /etc/gokql/key.pem
@@ -69,12 +71,13 @@ This is the file `-write-config` writes; uncomment what you need.
 | `readonly` | Refuse every write command to this database, from any client | [security](../guide/security.md) |
 | `databases` | Other databases of this cluster (`name`, absolute `path`), read-only from here | [cluster](../guide/cluster.md) |
 | `clusters` | Other clusters, each by its primary database (`name`, `path`) | [cluster](../guide/cluster.md) |
-| `callouts` | The callout policy: `CalloutType`, `CalloutUriRegex`, `CanCall`, as in ADX | [security](../guide/security.md) |
+| `callouts` | The callout policy: `CalloutType`, `CalloutUriRegex`, `CanCall`, as in ADX. Served queries get no predefined `external_data` rule | [security](../guide/security.md) |
 | `server.addr` | Listen address for `-serve`; default `127.0.0.1:8080` (this machine only) | [serving](../guide/serving.md) |
 | `server.name` | Database name clients send; default the directory's name | [serving](../guide/serving.md) |
 | `server.readonly` | Refuse write commands from clients | [serving](../guide/serving.md) |
 | `server.tls.cert`, `server.tls.key` | PEM files; serve HTTPS | [serving](../guide/serving.md) |
 | `server.databases` | More databases served from the same endpoint (`name`, `path`, `readonly`) | [serving](../guide/serving.md) |
+| `server.files` | Folders (absolute paths) that served queries may read with the file sources; none by default | [security](../guide/security.md#serving) |
 
 Command-line flags take precedence over the file (`-addr`, `-dbname`);
 `-readonly` adds to it (either makes the database read-only).

@@ -108,6 +108,9 @@ func (e *Engine) ingestInline(tableName string, data string) (*types.Table, erro
 }
 
 func (e *Engine) ingestCSVFile(tableName string, filePath string) (*types.Table, error) {
+	if err := e.checkFileRead(filePath); err != nil {
+		return nil, err
+	}
 	tableDef := e.Catalog.GetTable(tableName)
 	if tableDef == nil {
 		return nil, fmt.Errorf("table %q not found", tableName)

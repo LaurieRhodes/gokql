@@ -34,11 +34,13 @@ Databases reached through the [local cluster](cluster.md) are always
 read-only from the database that lists them.
 
 Read-only stops writes to the database. It does not stop a query from
-reading: `csv()`, `json()`, `externaldata` and the other file sources
-can read any file the gokql process can, and `externaldata` over http
-is allowed by default (below). For an agent or a server whose queries
-you do not fully control, run gokql as a user whose file access is
-limited to what queries may see, and deny `external_data` callouts:
+reading: from the CLI, `csv()`, `json()`, `externaldata` and the other
+file sources can read any file the gokql process can, and
+`externaldata` over http is allowed by default (below). That is what
+you want when the queries are your own. For a local agent whose
+queries you do not fully control, run gokql as a user whose file
+access is limited to what queries may see, and deny `external_data`
+callouts:
 
 ```yaml
 readonly: true
@@ -47,6 +49,9 @@ callouts:
     CalloutUriRegex: .*
     CanCall: false
 ```
+
+Queries served over HTTP are restricted by default; see
+[serving](#serving).
 
 ## Outbound calls: the callout policy
 
@@ -81,7 +86,9 @@ callouts:
 - `external_data` has ADX's predefined rule `.*` (allowed), so
   `externaldata` over HTTP works unless a rule denies it. Add a denying
   rule (`CalloutType: external_data`, `CalloutUriRegex: .*`,
-  `CanCall: false`) to close it.
+  `CanCall: false`) to close it. Queries served over HTTP do not get
+  the predefined rule: for them `externaldata` over HTTP needs a rule
+  that allows it.
 - `.show cluster policy callout` lists the policy, below. `.alter`,
   `.alter-merge` and `.delete cluster policy callout` are refused: the
   policy is the operator's file, and no query, including one written
@@ -103,8 +110,9 @@ Cluster immutable policy  [{"CalloutType":"external_data","CalloutUriRegex":".*"
 ```
 
 Local files read by `csv()`, `json()`, `externaldata` and the like are
-not covered by the policy: anything the gokql process can read, a
-query can read.
+not covered by the callout policy. From the CLI, anything the gokql
+process can read, a query can read; queries served over HTTP may read
+only the folders listed in `server.files` ([serving](#serving)).
 
 ## Keys and secrets
 
@@ -125,17 +133,35 @@ HTTPS) requests carrying an `Authorization` header are refused.
 ## Serving
 
 `gokql -serve` has no authentication, like the Kusto emulator whose
-protocol it speaks. Every client can run any query the server process
-could: read local files through the file sources, and fetch URLs
-through `externaldata` unless the callout policy denies it. So:
+protocol it speaks: every client can run any query. Because the
+queries come from clients, the server restricts them by default:
+
+- **No local files.** `csv()`, `json()`, `ndjson()`, `parquet()`,
+  `arrow()`, `vortex()`, and `externaldata`, `infer_storage_schema`,
+  `.ingest into` and `.chunk-file` with a file path are refused, unless
+  `server.files` lists folders they may read. Paths are resolved,
+  symbolic links included, before they are checked:
+
+  ```yaml
+  server:
+    files:
+      - /srv/exports        # served queries may read files under here only
+  ```
+
+- **No fetching without a rule.** `externaldata` over HTTP needs a
+  callout rule that allows it; ADX's predefined allow-all rule does not
+  apply to served queries.
+
+The database directories the server serves are read as usual. Beyond
+that:
 
 - It listens on `127.0.0.1:8080` (this machine) unless told otherwise;
   widen `-addr` only to a trusted network.
 - Use `-readonly` or `server.readonly: true` where clients should only
   query (both refuse writes from clients; the top-level `readonly`
   also refuses them from the local CLI).
-- Deny `external_data` callouts and run the server as a user with
-  access only to its data, as above.
+- Run the server as a user with access only to its data, so a
+  mistake in `server.files` or the callout policy exposes nothing else.
 - Use TLS (`server.tls` in `gokql.yaml`) if it crosses a network, and
   put an authenticating proxy in front of it for anything wider.
 

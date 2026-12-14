@@ -46,6 +46,9 @@ func (e *Engine) openExternal(uri string) (io.ReadCloser, error) {
 		}
 		rc = resp.Body
 	default:
+		if err := e.checkFileRead(uri); err != nil {
+			return nil, err
+		}
 		f, err := os.Open(strings.TrimPrefix(uri, "file://"))
 		if err != nil {
 			return nil, err

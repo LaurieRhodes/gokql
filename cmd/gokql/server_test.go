@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -141,5 +146,50 @@ func TestLoadServerConfigYAML(t *testing.T) {
 	}
 	if p, err := cfg.resolveDatabase("policies"); err != nil || p != "/abs/policies" {
 		t.Fatalf("%q %v", p, err)
+	}
+}
+
+// A served query reads local files only under server.files, and gets no
+// predefined external_data callout rule; the same query from the CLI
+// is unrestricted.
+func TestServedQueriesFilePolicy(t *testing.T) {
+	db, data := t.TempDir(), t.TempDir()
+	csvPath := filepath.Join(data, "a.csv")
+	if err := os.WriteFile(csvPath, []byte("A\n1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	post := func(cfg serverConfig, csl string) string {
+		t.Helper()
+		body, _ := json.Marshal(map[string]string{"db": cfg.dbName, "csl": csl})
+		rec := httptest.NewRecorder()
+		handleKustoRequest(cfg, rec, httptest.NewRequest(http.MethodPost, "/v1/rest/query", bytes.NewReader(body)))
+		return rec.Body.String()
+	}
+	load := func(yml string) serverConfig {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(db, "gokql.yaml"), []byte(yml), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := loadServerConfig(db, ":8080", "", false, map[string]bool{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+
+	cfg := load("server:\n  readonly: true\n")
+	if got := post(cfg, `csv("`+csvPath+`")`); !strings.Contains(got, "server.files") {
+		t.Errorf("no server.files: csv() answered %s", got)
+	}
+	if got := post(cfg, `externaldata(A:string)["http://127.0.0.1:1/a.csv"]`); !strings.Contains(got, "not allowed") {
+		t.Errorf("no callout rule: externaldata over http answered %s", got)
+	}
+
+	cfg = load("server:\n  readonly: true\n  files:\n    - " + data + "\n")
+	if got := post(cfg, `csv("`+csvPath+`") | count`); !strings.Contains(got, `"Rows":[[1]]`) {
+		t.Errorf("csv() under server.files answered %s", got)
+	}
+	if got := post(cfg, `csv("/etc/hostname")`); !strings.Contains(got, "outside the folders") {
+		t.Errorf("csv() outside server.files answered %s", got)
 	}
 }

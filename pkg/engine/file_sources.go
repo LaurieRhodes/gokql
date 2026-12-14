@@ -28,6 +28,12 @@ func (e *Engine) executeTableFunc(q *parser.Query) (*types.Table, error) {
 	var result *types.Table
 	var err error
 
+	if tf.Name != "externaldata" {
+		if err := e.checkFileRead(tf.Path); err != nil {
+			return nil, fmt.Errorf("%s: %w", tf.Name, err)
+		}
+	}
+
 	switch tf.Name {
 	case "csv":
 		result, err = readCSVFile(tf.Path)

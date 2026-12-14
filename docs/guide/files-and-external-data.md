@@ -267,7 +267,10 @@ db02   warn   slow query  1840
 ```
 
 Over HTTP, `externaldata` is allowed by default, as in ADX; a callout
-policy rule can deny it ([security](security.md)).
+policy rule can deny it ([security](security.md)). Queries sent to
+`gokql -serve` are stricter: they may read local files only under the
+folders in `server.files`, and fetch over HTTP only where a callout
+rule allows it ([security](security.md#serving)).
 
 ## Exports from the Azure portal
 

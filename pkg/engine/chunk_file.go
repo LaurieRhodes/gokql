@@ -40,6 +40,9 @@ type rawChunk struct {
 }
 
 func (e *Engine) applyChunkFile(cmd *parser.ChunkFileCmd) (*types.Table, error) {
+	if err := e.checkFileRead(cmd.Path); err != nil {
+		return nil, fmt.Errorf(".chunk-file: %w", err)
+	}
 	data, err := os.ReadFile(cmd.Path)
 	if err != nil {
 		return nil, fmt.Errorf(".chunk-file: reading %q: %w", cmd.Path, err)

@@ -59,6 +59,10 @@ type Server struct {
 	ReadOnly  bool       `yaml:"readonly,omitempty"`
 	TLS       TLS        `yaml:"tls,omitempty"`
 	Databases []Database `yaml:"databases,omitempty"`
+	// Files lists the folders that queries served over HTTP may read
+	// with the file sources (csv(), json(), externaldata with a path,
+	// ...). Absent or empty, served queries may read no local files.
+	Files []string `yaml:"files,omitempty"`
 }
 
 // File is gokql.yaml.
@@ -167,7 +171,15 @@ func (f *File) validate(src string) error {
 	if err := check("clusters", f.Clusters); err != nil {
 		return err
 	}
-	return check("server.databases", f.Server.Databases)
+	if err := check("server.databases", f.Server.Databases); err != nil {
+		return err
+	}
+	for _, p := range f.Server.Files {
+		if !filepath.IsAbs(p) {
+			return fmt.Errorf("%s: server.files: path %q must be absolute", src, p)
+		}
+	}
+	return nil
 }
 
 func loadLegacy(dir string) (*File, error) {
@@ -273,6 +285,8 @@ const Template = `# gokql.yaml: configuration of this database. Every field is o
 #   addr: 127.0.0.1:8080
 #   name: notes            # the database name clients send (default: the directory's name)
 #   readonly: true         # refuse write commands from clients
+#   files:                 # folders served queries may read with csv(), externaldata, ...
+#     - /data/exports      # (none by default: served queries read no local files)
 #   tls:
 #     cert: /etc/gokql/cert.pem
 #     key: /etc/gokql/key.pem

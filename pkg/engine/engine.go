@@ -232,6 +232,15 @@ type Engine struct {
 	// ReadOnly refuses every write command (gokql -readonly).
 	ReadOnly bool
 
+	// Serving marks an engine answering a client over HTTP (gokql
+	// -serve). Its queries may read local files only under FileRoots
+	// (none when empty), and externaldata over http needs a callout
+	// rule that allows it: the predefined allow-all rule does not apply.
+	Serving bool
+	// FileRoots are the folders a serving engine's file sources may
+	// read (server.files).
+	FileRoots []string
+
 	// Embedder supplies vectors for embed_text() and .embed-into.
 	// nil means "use the default" (GOKQL_EMBED, else Ollama at
 	// EmbedEndpoint), so this is purely additive: an engine that sets
@@ -336,6 +345,8 @@ func (e *Engine) forBackground() *Engine {
 	bg.ExternalResolver = e.ExternalResolver
 	bg.Embedder = e.Embedder
 	bg.Ctx = e.Ctx
+	bg.Serving = e.Serving
+	bg.FileRoots = e.FileRoots
 	return bg
 }
 
