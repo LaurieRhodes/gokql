@@ -43,7 +43,7 @@
         project Id = dependent.Id, Claim = dependent.Claim, Hops = array_length(e)
 }
 
-.create-or-alter function with (folder = "memory", docstring = "Problems to fix before a session ends: findings with no task, corrections nothing supersedes, edges with an unknown status") MemoryLint() {
+.create-or-alter function with (folder = "memory", docstring = "Problems to fix before a session ends: findings with no task, corrections nothing supersedes, active findings still depending on one that is not, edges with an unknown status") MemoryLint() {
     let f = LatestFindings();
     let about = LiveEdges() | where Rel == "about" | distinct Src;
     let replaced = LiveEdges() | where Rel == "supersedes" | distinct Dst;
@@ -54,6 +54,10 @@
         (f | where Lifecycle == "corrected"
            | join kind=leftanti (replaced) on $left.Id == $right.Dst
            | project Problem = "corrected but nothing supersedes it", Id),
+        (LiveEdges() | where Rel == "depends-on"
+           | join kind=inner (f | where Lifecycle == "active" | project Src = Id) on Src
+           | join kind=inner (f | where Lifecycle in ("corrected", "abandoned") | project Dst = Id) on Dst
+           | project Problem = strcat("active, but depends on ", Dst, ", which is no longer active: review it"), Id = Src),
         (Edges | summarize arg_max(_TimeReceived, *) by EdgeId
            | where Status !in ("asserted", "retracted")
            | project Problem = strcat("edge status \"", Status, "\" is neither asserted nor retracted"), Id = EdgeId)

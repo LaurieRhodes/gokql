@@ -51,9 +51,9 @@
     | project Family = family, Id = strcat(family, ":", Signature), Signature, Def, Prior = round(exp(LogPrior), 4), Assumes
 }
 
-.create-or-alter function with (folder = "explore", docstring = "Combinations of the family not yet tested") Pending(family: string) {
+.create-or-alter function with (folder = "explore", docstring = "Combinations of the family not yet tested, or whose result was retracted") Pending(family: string) {
     Combinations(family)
-    | join kind=leftanti (Results | summarize arg_max(_TimeReceived, *) by Id | project Id) on Id
+    | join kind=leftanti (LatestResults() | project Id) on Id
 }
 
 .create-or-alter function with (folder = "explore", docstring = "Every result, Effective = stale when an assumption it rests on is in doubt or refuted") Effective() {
@@ -70,17 +70,18 @@
     | project Id, Family, Signature, Verdict, Effective, Score, Metric, Prior, Assumes, BrokenPremises
 }
 
-.create-or-alter function with (folder = "explore", docstring = "Summary of the tested variants of a family that share every definition in sig (axis=value pairs separated by ;)") Region(family: string, sig: string) {
+.create-or-alter function with (folder = "explore", docstring = "Summary of the tested variants of a family that share every definition in sig (axis=value pairs separated by ;, or empty for all)") Region(family: string, sig: string) {
     let parts = split(sig, ";");
     Effective()
-    | where Family == family and array_length(set_difference(parts, split(Signature, ";"))) == 0
+    | where Family == family and (isempty(sig) or array_length(set_difference(parts, split(Signature, ";"))) == 0)
     | summarize Variants = count(), Effective = make_set(Effective), MinScore = min(Score), MaxScore = max(Score)
 }
 
-.create-or-alter function with (folder = "explore", docstring = "Supported variants of a family, least expected first") Surprise(family: string) {
+.create-or-alter function with (folder = "explore", docstring = "Supported variants of a family, least expected first: Surprise is 1 minus the variant's prior relative to the family's most expected variant") Surprise(family: string) {
+    let top = toscalar(Combinations(family) | summarize max(Prior));
     Effective()
     | where Family == family and Effective == "supports"
-    | extend Surprise = round(1 - Prior, 2)
+    | extend Surprise = round(1 - Prior / top, 2)
     | order by Surprise desc, Id asc
     | project Signature, Prior, Score, Surprise
 }
@@ -100,7 +101,7 @@
          | project Priority = 2, Action = "verify", Target = Id, Leverage, Detail = Statement),
         (eff | where Effective == "stale" and Verdict == "supports"
          | project Priority = 3, Action = "re-test", Target = Signature, Leverage = tolong(0),
-                   Detail = strcat("rests on ", strcat_array(BrokenPremises, ", ")))
+                   Detail = strcat("rests on ", strcat_array(BrokenPremises, ", "), ": settle the assumption, or retract and rerun with a test that avoids it"))
     | order by Priority asc, Leverage desc, Target asc
 }
 

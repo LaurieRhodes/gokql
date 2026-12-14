@@ -28,7 +28,7 @@ page explains how it works.
   functions read only the current version of each source, and the old
   chunks remain for "what did it say before?".
 - **Two ways to search.** `Recall` ranks by meaning with embeddings;
-  `Lookup` matches exact terms, for names, codes and numbers that
+  `Lookup` matches terms, for names, codes and numbers that
   embeddings handle poorly.
 - **Every result carries its citation**, built from the source's
   citation, its path and the chunk's lines.
@@ -95,7 +95,7 @@ flowchart LR
 | `CurrentChunks()` | chunks of current versions, with `Key`, `Title`, `HeadingTrail` and `Cite` |
 | `Unembedded()` | current chunks with no embedding yet: the input to `.embed-into` |
 | `Recall(question, k)` | the `k` current chunks closest in meaning, with `Score` and `Cite` |
-| `Lookup(terms)` | current chunks containing every whole term |
+| `Lookup(terms)` | current chunks with a word beginning with each term |
 | `RecallLint()` | sources with no chunks, chunks with no embedding, unknown statuses, mixed models |
 
 ## A worked session
@@ -189,7 +189,7 @@ freeze. The right answer is that the runbook does not mention one.
 ### Asking by exact terms
 
 A gateway code is a token, not a meaning. `Lookup` finds every current
-chunk containing all the terms:
+chunk with a word beginning with each term:
 
 ```kql
 Lookup("code 91")
@@ -332,7 +332,8 @@ ledger migration reversed first, by the database on-call.
   first; keep page markers in the text when citations need pages.
 - A new version is embedded in full, including paragraphs that did not
   change.
-- `Lookup` matches whole terms (`has`), not stems or substrings.
+- `Lookup` matches word beginnings (`hasprefix`): `migration` finds
+  `migrations`, but `rollback` does not find `roll back`.
 
 ## Installing the skill
 

@@ -322,8 +322,8 @@ Surprise("err")
 ```output
 Signature                Prior  Score  Surprise
 ─────────                ─────  ─────  ────────
-errors=5xx;traffic=bots  0.12   4.67   0.88
-errors=5xx;traffic=all   0.3    1.78   0.7
+errors=5xx;traffic=bots  0.12   4.67   0.6
+errors=5xx;traffic=all   0.3    1.78   0
 (2 rows)
 ```
 
@@ -343,15 +343,25 @@ Priority  Action   Target                              Leverage  Detail
 ────────  ──────   ──────                              ────────  ──────
 2         verify   A-BOTFLAG                           3         The bot flag separates automated traffic reliably
 2         verify   A-TIMEOUTS                          3         Timeouts were logged the same way before and after the release
-3         re-test  errors=5xx+timeouts;traffic=all     0         rests on A-TIMEOUTS
-3         re-test  errors=5xx+timeouts;traffic=bots    0         rests on A-TIMEOUTS
-3         re-test  errors=5xx+timeouts;traffic=humans  0         rests on A-TIMEOUTS
+3         re-test  errors=5xx+timeouts;traffic=all     0         rests on A-TIMEOUTS: settle the assumption, or retract and rerun with a test that avoids it
+3         re-test  errors=5xx+timeouts;traffic=bots    0         rests on A-TIMEOUTS: settle the assumption, or retract and rerun with a test that avoids it
+3         re-test  errors=5xx+timeouts;traffic=humans  0         rests on A-TIMEOUTS: settle the assumption, or retract and rerun with a test that avoids it
 (5 rows)
 ```
 
-Six variants were tested to reach it, which `Region("err", "")`
-counts. A finding chosen as the best of many should be reported with
-that number.
+A finding chosen as the best of many should be reported with the
+number of variants tried:
+
+```kql
+Region("err", "")
+```
+
+```output
+Variants  Effective                       MinScore  MaxScore
+────────  ─────────                       ────────  ────────
+6         ["supports","stale","refutes"]  1.04      4.67
+(1 rows)
+```
 
 ### Ending a session
 

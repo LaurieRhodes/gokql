@@ -109,7 +109,7 @@ flowchart LR
 | `OpenTasks()` | unfinished tasks, highest priority first |
 | `CurrentFindings()` | active findings that nothing supersedes or was chosen over |
 | `DependsOn(id)` | findings that rest on `id`, directly or through others, with the number of hops |
-| `MemoryLint()` | problems to fix before a session ends |
+| `MemoryLint()` | problems to fix before a session ends, including findings still resting on a corrected one |
 
 ## A worked session
 
@@ -185,8 +185,34 @@ flowchart RL
     F2 -. about .-> T2["T-2 fix it<br/>open"]
 ```
 
-F-2 is now built on a finding that no longer holds. The agent revises
-it, re-confirms it, or raises it with the user.
+F-2 is now built on a finding that no longer holds, and the
+end-of-session check says so until the agent decides:
+
+```kql
+MemoryLint()
+```
+
+```output
+Problem                                                           Id
+───────                                                           ────
+active, but depends on F-1, which is no longer active: review it  F-2
+(1 rows)
+```
+
+The agent revises it, re-confirms it, or abandons it, and records the
+decision in an edge so the reason is kept. Batching queries cannot
+shorten a lock wait, so it abandons F-2 and retracts the dependency
+with the reason:
+
+```kql
+.set-or-append Findings <| datatable(Id:string, Kind:string, Claim:string, Confidence:string, Lifecycle:string, Project:string, Source:string, SessionId:string)
+  ["F-2", "hypothesis", "Batching the line queries will restore p95 latency", "hypothesis", "abandoned", "shop", "", "s2"]
+```
+
+```kql
+.set-or-append Edges <| datatable(EdgeId:string, Src:string, Dst:string, Rel:string, Basis:string, Status:string, SessionId:string)
+  ["E-2", "F-2", "F-1", "depends-on", "abandoned: the delay is a lock wait, which batching does not shorten", "retracted", "s2"]
+```
 
 ### Starting a session
 
@@ -201,9 +227,8 @@ CurrentFindings()
 ```output
 Id    Kind        Claim                                                Confidence
 ────  ────        ─────                                                ──────────
-F-2   hypothesis  Batching the line queries will restore p95 latency   hypothesis
 F-3   correction  /orders waits on a lock taken by the nightly export  tested
-(2 rows)
+(1 rows)
 ```
 
 ```kql
@@ -240,9 +265,10 @@ Claim                                    Lifecycle  SessionId
 
 `MemoryLint()` lists what to fix before stopping: findings with no
 `about` edge to a task, corrected findings that nothing supersedes,
-and edges whose status is neither `asserted` nor `retracted`. Both
-sessions linked every finding to a task and recorded the correction
-with its edge, so it finds nothing:
+active findings still depending on one that is no longer active, and
+edges whose status is neither `asserted` nor `retracted`. Every
+finding is linked to a task, the correction has its edge, and the
+dependent hypothesis has been dealt with, so it finds nothing:
 
 ```kql
 MemoryLint()
@@ -288,7 +314,8 @@ Findings
 Id    Sessions
 ────  ────────
 F-1   2
-(1 rows)
+F-2   2
+(2 rows)
 ```
 
 To keep agents off the same task, each can append a claim row

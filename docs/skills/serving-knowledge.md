@@ -87,9 +87,10 @@ flowchart TD
 | Function | Folder | Returns |
 |---|---|---|
 | `Sections()` | api | sections, with article counts and titles |
-| `Search(terms)` | api | current articles containing every whole term, with citations |
+| `Search(terms)` | api | current articles with a word beginning with each term, with citations |
 | `Article(id)` | api | one article in full, with owner and citation |
-| `ChangesSince(since)` | api | articles changed, added or withdrawn since a date |
+| `ChangesSince(since)` | api | articles changed, added or withdrawn since a date, with their owners |
+| `Scheduled()` | api | changes published to take effect later |
 | `CurrentArticles()` | internal | the version of each article in force |
 | `ServingLint()` | internal | problems to fix before publishing |
 
@@ -176,9 +177,24 @@ ChangesSince(datetime(2025-01-01))
 ```
 
 ```output
-Id       Title               Section  Version  Status     Effective
-────     ─────               ───────  ───────  ──────     ─────────
-HB-IT-1  Laptop replacement  IT       2        withdrawn  2025-03-01T00:00:00Z
+Id       Title               Section  Version  Status     Effective             Owner
+────     ─────               ───────  ───────  ──────     ─────────             ─────
+HB-IT-1  Laptop replacement  IT       2        withdrawn  2025-03-01T00:00:00Z  IT
+(1 rows)
+```
+
+Changes already published for a future date can be announced before
+they apply:
+
+```kql
+Scheduled()
+| project Id, Effective, Text
+```
+
+```output
+Id           Effective             Text
+────         ─────────             ────
+HB-TRAVEL-1  2099-07-01T00:00:00Z  Staff who finish work after 22:00 may take a taxi home and claim it. Keep the receipt and note the project.
 (1 rows)
 ```
 
@@ -308,7 +324,8 @@ Beyond that:
 
 ## Limits
 
-- `Search` matches whole terms, not stems or synonyms. Combine it with
+- `Search` matches word beginnings (`claim` finds `claims`), not
+  synonyms or other word forms. Combine it with
   [knowledge recall](knowledge-recall.md) embeddings for search by
   meaning; the served functions can use `embed_text` if the server has
   an embedding backend.

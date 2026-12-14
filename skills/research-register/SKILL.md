@@ -13,7 +13,7 @@ The register is one gokql database of claims, tests and links. Nobody
 writes a claim's standing: stored functions derive it from the tests
 that still hold. Support counts once per independent way of testing, a
 valid refutation overturns, and a test that rests on a refuted claim no
-longer counts. How it works, with diagrams:
+longer counts. Background reading, not needed to use this skill:
 `docs/skills/research-register.md` in the gokql repository.
 
 ## Running commands
@@ -26,7 +26,8 @@ command's reply has `ok`, `error`, `tables` (rows keyed by column), and
 
 **With the CLI**: `gokql -db /abs/path -mode json -e '<command>'`.
 Several commands: put them in a file separated by blank lines and run
-`gokql -db /abs/path < file.kql`. Add `-readonly` when only reading.
+`gokql -db /abs/path < file.kql`; the replies come back in the same
+order, one per command. A write's reply has a `RowsAppended` column. Add `-readonly` when only reading.
 
 ## First use
 
@@ -39,7 +40,11 @@ to run again.
   assumption a method relies on, a finding, a definition, a decision
   that rests on others.
 - A **test** is one result bearing on one claim: `supports`, `weakens`,
-  `refutes` or `neutral`. Its **`Way`** names the independent line of
+  `refutes` or `neutral`. Use `refutes` when the result shows the claim
+  false as stated (an assumption that two things match, and they do
+  not); `weakens` when it counts against the claim without showing it
+  false (the effect is smaller than claimed, or the evidence is
+  indirect). Its **`Way`** names the independent line of
   evidence it belongs to (`offline-eval`, `human-rating`,
   `field-survey`, `second-dataset`). Reruns, seeds and variants of the
   same method share a `Way`; a `Way` counts only if a different method
@@ -47,6 +52,9 @@ to run again.
 - A **link** `Src rests-on Dst` records that a claim or a test assumes
   the claim `Dst`. Record the assumptions a test relies on: they are
   what can void it later.
+- A claim's `Source` says where it comes from (a document, a dataset
+  card, a person). An assumption or hypothesis nobody has stated
+  anywhere may leave it empty.
 
 `Standing()` derives each claim's state:
 
@@ -78,10 +86,13 @@ to run again.
    and its `Result` states what was measured, with the number. Choose
    `Way` honestly: a second seed is not a second way.
 6. **When a valid test refutes a claim, also write the claim again with
-   `Status = "refuted"`.** That is what voids the tests resting on it.
+   `Status = "refuted"`.** `Standing()` shows the claim as overturned
+   from the test alone, but only the recorded status voids the tests
+   and questions the claims that rest on it.
 7. **Write in batches, all rows in one bracket**:
    `datatable(...)[row1 values..., row2 values...]`. `[...],[...]` is
-   rejected. Check `rowsAppended` equals the rows sent.
+   rejected. Check the rows written (`rowsAppended` with the MCP tool,
+   `RowsAppended` with the CLI) equal the rows sent.
 8. **New links have `Status = "asserted"`**. Retract by writing the same
    `EdgeId` with `Status = "retracted"`. Retract a test by writing it
    again with `Outcome = "retracted"`.

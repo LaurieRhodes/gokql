@@ -11,8 +11,8 @@ description: Keep tasks, findings, decisions and corrections across sessions in 
 
 The memory is one gokql database. History is never overwritten: a
 change is a new row with the same `Id`, and stored functions compute
-the current state. How it works, with diagrams: `docs/skills/agent-memory.md`
-in the gokql repository.
+the current state. Background reading, not needed to use this skill:
+`docs/skills/agent-memory.md` in the gokql repository.
 
 ## Running commands
 
@@ -24,7 +24,8 @@ command's reply has `ok`, `error`, `tables` (rows keyed by column), and
 
 **With the CLI**: `gokql -db /abs/path -mode json -e '<command>'`.
 Several commands: put them in a file separated by blank lines and run
-`gokql -db /abs/path < file.kql`. Add `-readonly` when only reading.
+`gokql -db /abs/path < file.kql`; the replies come back in the same
+order, one per command. A write's reply has a `RowsAppended` column. Add `-readonly` when only reading.
 
 An error names the problem: fix the command rather than resend it.
 
@@ -41,13 +42,16 @@ to run again.
    `LatestFindings()`, `LiveEdges()`, `OpenTasks()`,
    `CurrentFindings()`), never the base tables, except to see history.
 3. **To change a record, read its latest row first**, then write a new
-   row that copies every column and changes only what changed. Never
-   rebuild the other columns from memory: a guessed `Title` or `Claim`
-   overwrites the record.
+   row that copies every column and changes only what changed, except
+   `SessionId`, which is always the current session's. For example,
+   `LatestFindings() | where Id == "F-s1214a-1"`. Never rebuild the other
+   columns from memory: a guessed `Title` or `Claim` overwrites the
+   record.
 4. **Write in batches, all rows in one bracket**, values row after row:
    `datatable(...)[row1 values..., row2 values...]`. `[...],[...]` is
    rejected. Two rows with the same `Id` must not share a command.
-5. **Check `rowsAppended`** equals the number of rows sent.
+5. **Check the rows written** (`rowsAppended` with the MCP tool,
+   `RowsAppended` with the CLI) equals the number of rows sent.
 6. **New edges have `Status = "asserted"`**. Any other value hides the
    edge from every function. Retract by writing the same `EdgeId` with
    `Status = "retracted"`.
@@ -115,14 +119,26 @@ then write the same row with `Status = "done"` and a `Note`.
 
 A correction is three writes, then a review:
 
-1. A new finding with the corrected claim and its source.
+1. A new finding with `Kind = "correction"`, the corrected claim and
+   its source, and an `about` edge to its task.
 2. The old finding again, every column copied, `Lifecycle = "corrected"`.
 3. A `supersedes` edge from new to old, with a `Basis` saying why.
 4. `DependsOn("<old Id>")` lists everything resting on the old finding,
-   directly or through others. Review each: revise it, re-confirm it,
-   or tell the user.
+   directly or through others. Decide each one and record the decision
+   in an edge, so the reason is kept:
+   - **Abandon it**: write it again with `Lifecycle = "abandoned"`, and
+     retract its `depends-on` edge (same `EdgeId`,
+     `Status = "retracted"`) with a `Basis` saying why.
+   - **Re-confirm it**: retract its `depends-on` edge to the old
+     finding with a `Basis` saying why it still holds, and add a
+     `depends-on` edge to the correction if it now rests on that.
+   - **Revise it**: correct it in turn, with these same steps.
 
-`Kind = "correction"` alone changes nothing. Abandon a finding without
+   Tell the user what you decided. `MemoryLint()` lists any active
+   finding still depending on one that is no longer active.
+
+`Kind = "correction"` alone changes nothing: the old finding's
+`Lifecycle` and the `supersedes` edge do. Abandon a finding without
 replacing it by writing it again with `Lifecycle = "abandoned"`.
 
 ## End of a session
@@ -132,6 +148,7 @@ MemoryLint()
 ```
 
 It lists findings with no `about` edge to a task, corrected findings
-nothing supersedes, and edges whose status is neither `asserted` nor
+nothing supersedes, active findings still depending on one that is no
+longer active, and edges whose status is neither `asserted` nor
 `retracted`. Fix each, then make sure every task you worked on has a
-current status.
+current status, and open a task for any follow-up work you found.

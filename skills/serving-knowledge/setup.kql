@@ -7,8 +7,8 @@
 // Functions in the "api" folder are the contract clients use; the rest
 // are internal. Nothing is overwritten.
 //
-// Run once on a new database, on the writable copy used for
-// maintenance; it is safe to run again. Statements are separated by
+// Run once on a new database, from the CLI (a read-only server refuses
+// it); it is safe to run again. Statements are separated by
 // blank lines: gokql -db <dir> < setup.kql
 
 .create-merge table Articles (Id: string, Version: long, Title: string, Section: string, Text: string, Owner: string, Effective: datetime, Status: string, Source: string, SessionId: string)
@@ -27,10 +27,10 @@
     | order by Section asc
 }
 
-.create-or-alter function with (folder = "api", docstring = "Articles whose title or text contains every whole term given (separated by spaces), with citations") Search(terms: string) {
+.create-or-alter function with (folder = "api", docstring = "Articles whose title or text has a word beginning with each term given (separated by spaces; claim matches claims), with citations") Search(terms: string) {
     CurrentArticles()
     | extend T = split(terms, " "), Haystack = strcat(Title, " ", Text)
-    | mv-apply w = T to typeof(string) on (summarize Hits = countif(Haystack has w), N = count())
+    | mv-apply w = T to typeof(string) on (summarize Hits = countif(Haystack hasprefix w), N = count())
     | where Hits == N
     | order by Section asc, Id asc
     | project Id, Title, Section, Text, Owner, Cite
@@ -42,12 +42,20 @@
     | project Id, Version, Title, Section, Text, Owner, Effective, Cite
 }
 
-.create-or-alter function with (folder = "api", docstring = "Articles that changed, were added or were withdrawn since the given date, with the version in effect") ChangesSince(since: datetime) {
+.create-or-alter function with (folder = "api", docstring = "Articles that changed, were added or were withdrawn since the given date, with the version in effect and its owner") ChangesSince(since: datetime) {
     Articles
     | where Status in ("published", "withdrawn") and Effective > since and Effective <= now()
     | summarize arg_max(Version, *) by Id
-    | project Id, Title, Section, Version, Status, Effective
+    | project Id, Title, Section, Version, Status, Effective, Owner
     | order by Effective desc, Id asc
+}
+
+.create-or-alter function with (folder = "api", docstring = "Changes published to take effect in the future: what will change, when, and the text that will apply") Scheduled() {
+    Articles
+    | where Status in ("published", "withdrawn") and Effective > now()
+    | summarize arg_min(Effective, *) by Id
+    | project Id, Title, Section, Version, Status, Effective, Text, Owner
+    | order by Effective asc, Id asc
 }
 
 .create-or-alter function with (folder = "internal", docstring = "Problems to fix before publishing: unknown statuses, articles without owner or source, versions written twice") ServingLint() {

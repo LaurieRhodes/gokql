@@ -12,8 +12,8 @@ description: Answer from a library of documents held in gokql, finding passages 
 The library is one gokql database. Each document is registered in
 `Sources` under a stable `Key` and a `Version`, split into chunks with
 line numbers, and embedded. Answers come from the current version of
-each source and carry a citation to the lines. How it works, with
-diagrams: `docs/skills/knowledge-recall.md` in the gokql repository.
+each source and carry a citation to the lines. Background reading, not needed to use this skill:
+`docs/skills/knowledge-recall.md` in the gokql repository.
 
 ## Running commands
 
@@ -25,8 +25,13 @@ commands run in order). Each command's reply has `ok`, `error`,
 **With the CLI**: `gokql -db /abs/path -mode json -e '<command>'`.
 
 Embedding uses the backend in `GOKQL_EMBED` (Ollama by default); see
-`docs/guide/embeddings-and-ai.md`. Use one embedding model for the
-whole library.
+`docs/guide/embeddings-and-ai.md`. `Recall` embeds the question, so it
+needs the same backend as `.embed-into`, set in the environment of
+every command that calls it. Use one embedding model for the whole
+library.
+
+The example paths below are relative to the gokql repository; in a
+real library, give `Path` and `.chunk-file` absolute paths.
 
 ## First use
 
@@ -62,8 +67,9 @@ first, keeping page markers in the text if citations need pages.
 ## Revising a document
 
 Never delete or re-chunk under an existing prefix. Register the new
-version (same `Key`, `Version + 1`, `Status = "current"`), chunk it
-under the new prefix, and embed. The functions read only the latest
+version (same `Key`, `Version + 1`, `Status = "current"`, its own
+`Path`, and a `Citation` naming the new edition), chunk it under the
+new prefix, and embed. The functions read only the latest
 version; older chunks stay for history. Withdraw a document by writing
 its latest row again with `Status = "withdrawn"`.
 
@@ -73,8 +79,9 @@ its latest row again with `Status = "withdrawn"`.
   current chunks with `Score`, `HeadingTrail`, `Text` and `Cite`.
   Ask in full sentences. Scores are relative: read the text, and do
   not treat a top result as relevant because it is first.
-- **By exact terms**: `Lookup("<terms>")` returns current chunks
-  containing every whole term. Use it for names, codes, numbers and
+- **By exact terms**: `Lookup("<terms>")` returns current chunks with
+  a word beginning with each term (`migration` finds `migrations`;
+  `rollback` does not find `roll back`). Use it for names, codes, numbers and
   quoted phrases, which embeddings handle poorly, and to check that a
   passage `Recall` found really says what it seems to.
 - **Filter before ranking** to search one source:

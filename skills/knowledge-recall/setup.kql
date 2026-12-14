@@ -45,10 +45,10 @@
     | project Score, Id, HeadingTrail, Text, Cite
 }
 
-.create-or-alter function with (folder = "recall", docstring = "Current chunks containing every whole term given (separated by spaces), with citations") Lookup(terms: string) {
+.create-or-alter function with (folder = "recall", docstring = "Current chunks with a word beginning with each term given (separated by spaces; migration matches migrations), with citations") Lookup(terms: string) {
     CurrentChunks()
     | extend T = split(terms, " ")
-    | mv-apply w = T to typeof(string) on (summarize Hits = countif(Text has w), N = count())
+    | mv-apply w = T to typeof(string) on (summarize Hits = countif(Text hasprefix w), N = count())
     | where Hits == N
     | order by Key asc, StartLine asc
     | project Id, HeadingTrail, Text, Cite
