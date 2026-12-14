@@ -370,6 +370,13 @@ func (e *Engine) ingestCSVFile(tableName string, filePath string) (*types.Table,
 
 // flushBatch writes a batch of rows as a new extent.
 func (e *Engine) flushBatch(tableName string, tableDef *catalog.Table, rows []types.Row) (string, error) {
+	return e.flushBatchMode(tableName, tableDef, rows, true)
+}
+
+// flushBatchMode is flushBatch with the choice saveExtent's encode
+// flag makes: false keeps every value exactly as stored (maintenance
+// rewrites).
+func (e *Engine) flushBatchMode(tableName string, tableDef *catalog.Table, rows []types.Row, encode bool) (string, error) {
 	// Stamp _TimeReceived (see timereceived.go) for any row that
 	// doesn't already carry a real value there -- a genuinely NEW
 	// write. A row already carrying a non-nil value (compaction's own
@@ -387,7 +394,7 @@ func (e *Engine) flushBatch(tableName string, tableDef *catalog.Table, rows []ty
 		extData.AddRow(row)
 	}
 
-	if err := e.SaveExtent(filePath, extData); err != nil {
+	if err := e.saveExtent(filePath, extData, encode); err != nil {
 		return "", fmt.Errorf("save extent: %w", err)
 	}
 
@@ -547,7 +554,9 @@ func (e *Engine) mergeExtents(tableName string) (*types.Table, error) {
 			extData.AddRow(row)
 		}
 
-		if err := e.SaveExtent(filePath, extData); err != nil {
+		// A merge copies rows as stored: encoding policies apply to
+		// new data only.
+		if err := e.saveExtent(filePath, extData, false); err != nil {
 			return nil, fmt.Errorf("writing merged extent: %w", err)
 		}
 

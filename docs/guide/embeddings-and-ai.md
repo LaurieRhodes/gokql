@@ -97,12 +97,19 @@ seconds. These keep it fast:
   a row per vector. A `project` or `join` between the two loses it:
   take the top rows first and join afterwards, as above.
 - **Store vectors in 16 bits.** `.alter column ChunkEmbeddings.Embedding
-  policy encoding type='Vector16'` makes every later write into the
+  policy encoding type='Vector16'` makes new data written into the
   column store numeric arrays as bfloat16, as ADX's Vector16 does:
   half the bytes of the default 32-bit form, about three significant
-  digits per element, which ranking does not notice. Rows written
-  before the policy keep their form until `.compact table T`.
-  `type='Null'` returns the column to the default.
+  digits per element, which ranking does not notice. A vector is
+  derived from its text, so the exact value can be produced again by
+  embedding the text with the same model.
+  One difference from ADX: ADX re-encodes stored data as it merges
+  extents, while gokql's maintenance (`.compact`, `.merge`,
+  `.delete records`) copies every row exactly as stored. Rows written
+  before the policy keep their form until
+  `.compact table ChunkEmbeddings with (vectors=vector16)` converts
+  them, which is lossy and cannot be undone. `type='Null'` returns the
+  column to the default for later writes.
 - **Pass the magnitudes when you know them.** If the vectors are
   normalised to length 1, `series_cosine_similarity(Embedding, q, 1, 1)`
   skips computing them.

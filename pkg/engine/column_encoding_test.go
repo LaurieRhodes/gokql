@@ -55,9 +55,9 @@ func TestVector16Codec(t *testing.T) {
 func TestVector16EncodingPolicy(t *testing.T) {
 	eng := diskEngineEmpty(t)
 	diskExec(t, eng, `.create table V (Id: string, Vec: dynamic, N: long)`)
-	diskExec(t, eng, `.set-or-append V <| datatable(Id:string, Vec:dynamic, N:long) ["a", dynamic([1.0, 0.0, 0.5]), 1]`)
+	diskExec(t, eng, `.set-or-append V <| datatable(Id:string, Vec:dynamic, N:long) ["a", dynamic([1.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), 1]`)
 	diskExec(t, eng, `.alter column V.Vec policy encoding type='Vector16'`)
-	diskExec(t, eng, `.set-or-append V <| datatable(Id:string, Vec:dynamic, N:long) ["b", dynamic([0.25, 1.0, -0.5]), 2, "c", dynamic({"k": 1}), 3, "d", dynamic(null), 4]`)
+	diskExec(t, eng, `.set-or-append V <| datatable(Id:string, Vec:dynamic, N:long) ["b", dynamic([0.25, 1.0, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), 2, "c", dynamic({"k": 1}), 3, "d", dynamic(null), 4]`)
 
 	tbl := diskQuery(t, eng, `V | extend P = substring(tostring(Vec), 0, 10) | order by Id asc | project Id, P`)
 	for i, want := range []string{"", "kql.vec16:", `{"k":1}`, ""} {
@@ -81,17 +81,38 @@ func TestVector16EncodingPolicy(t *testing.T) {
 
 	// Similarity reads the 16-bit form, on the fast path and the row path.
 	for _, q := range []string{
-		`V | extend S = series_cosine_similarity(Vec, dynamic([0.25, 1.0, -0.5])) | top 1 by S desc | project Id`,
-		`V | where 1 == 1 | extend S = series_cosine_similarity(Vec, dynamic([0.25, 1.0, -0.5])) | order by S desc | take 1 | project Id`,
+		`V | extend S = series_cosine_similarity(Vec, dynamic([0.25, 1.0, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])) | top 1 by S desc | project Id`,
+		`V | where 1 == 1 | extend S = series_cosine_similarity(Vec, dynamic([0.25, 1.0, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])) | order by S desc | take 1 | project Id`,
 	} {
 		expectCell(t, diskQuery(t, eng, q), 0, 0, "b")
 	}
-	expectCell(t, diskQuery(t, eng, `V | where Id == "b" | project L = array_length(Vec)`), 0, 0, "3")
+	expectCell(t, diskQuery(t, eng, `V | where Id == "b" | project L = array_length(Vec)`), 0, 0, "16")
 
-	// .compact rewrites the earlier rows under the policy.
+	// Maintenance copies rows exactly as stored: .compact, .merge and
+	// .delete records change no stored vector.
+	before := tableCSV(t, diskQuery(t, eng, `V | order by Id asc | project Id, S = tostring(Vec)`))
 	diskExec(t, eng, `.compact table V`)
+	diskExec(t, eng, `.merge table V extents`)
+	diskExec(t, eng, `.delete table V records <| V | where Id == "zzz"`)
+	diskExec(t, eng, `.delete table V records <| V | where Id == "d"`)
+	after := tableCSV(t, diskQuery(t, eng, `V | order by Id asc | project Id, S = tostring(Vec)`))
+	if strings.Contains(after, "\nd,") {
+		t.Error(".delete records left the deleted row")
+	}
+	for _, line := range strings.Split(before, "\n") {
+		if strings.HasPrefix(line, "d,") {
+			continue
+		}
+		if !strings.Contains(after, line) {
+			t.Errorf("row changed by maintenance: %q", line)
+		}
+	}
+
+	// Converting rows already stored is an explicit choice.
+	diskExec(t, eng, `.compact table V with (vectors=vector16)`)
 	tbl = diskQuery(t, eng, `V | where Id == "a" | project P = substring(tostring(Vec), 0, 10)`)
 	expectCell(t, tbl, 0, 0, "kql.vec16:")
+	expectCell(t, diskQuery(t, eng, `V | where Id == "c" | project P = tostring(Vec)`), 0, 0, `{"k":1}`)
 
 	tbl = diskQuery(t, eng, `.show column V.Vec policy encoding`)
 	expectCell(t, tbl, 0, 2, `{"EncodingPolicyType":"Vector16"}`)
@@ -99,12 +120,15 @@ func TestVector16EncodingPolicy(t *testing.T) {
 
 	// type='Null' returns the column to the default form.
 	diskExec(t, eng, `.alter column V.Vec policy encoding type='Null'`)
-	diskExec(t, eng, `.set-or-append V <| datatable(Id:string, Vec:dynamic, N:long) ["e", dynamic([1.0, 2.0, 3.0]), 5]`)
+	diskExec(t, eng, `.set-or-append V <| datatable(Id:string, Vec:dynamic, N:long) ["e", dynamic([1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), 5]`)
 	tbl = diskQuery(t, eng, `V | where Id == "e" | project P = substring(tostring(Vec), 0, 10)`)
 	if s, _ := tbl.Rows[0][0].(string); strings.HasPrefix(s, vector16Prefix) {
 		t.Errorf("written after reset as %v", s)
 	}
 	expectRows(t, diskQuery(t, eng, `.show table V policy encoding`), 0)
+
+	// With no column under the policy, the conversion is refused.
+	diskQueryError(t, eng, `.compact table V with (vectors=vector16)`)
 
 	diskQueryError(t, eng, `.alter column V.N policy encoding type='Vector16'`)
 	diskQueryError(t, eng, `.alter column V.Vec policy encoding type='BigObject'`)

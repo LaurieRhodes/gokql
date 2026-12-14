@@ -3,14 +3,21 @@ package engine
 // column_encoding.go — column encoding policies, as ADX's
 // `.alter column T.C policy encoding type='Vector16'`.
 //
-// The one encoding type with an effect is Vector16: every write into
-// the column (ingest, .set-or-append, .append, .embed-into, .compact)
-// stores numeric arrays in the 16-bit kql.vec16 form (bfloat16, as
-// ADX's Vector16), half the bytes of the default compact form to read
-// and decode in a similarity search. Values that are not numeric
-// arrays are stored unchanged. type='Null' returns the column to the
-// default. Rows already written keep their form until the table is
-// rewritten (.compact table T).
+// The one encoding type with an effect is Vector16: new data written
+// into the column (ingest, .set-or-append, .append, .set-or-replace,
+// .embed-into) stores numeric arrays in the 16-bit kql.vec16 form
+// (bfloat16, as ADX's Vector16), half the bytes of the default compact
+// form to read and decode in a similarity search. Values that are not
+// numeric arrays are stored unchanged. type='Null' returns the column
+// to the default for later writes.
+//
+// One deliberate difference from ADX: maintenance never changes a
+// stored value. ADX re-encodes extents as it merges them, invisibly,
+// since a Vector16 column still reads back as numbers; in gokql the
+// stored form is visible, and .compact, .merge and .delete records
+// copy every row exactly as stored. Rows written before the policy keep
+// their form until .compact table T with (vectors=vector16) converts
+// them, explicitly: the conversion is lossy and cannot be undone.
 //
 // Policies are rows in the reserved _ColumnEncodings table, latest per
 // table and column winning, like _UpdatePolicies.
@@ -20,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LaurieRhodes/gokql/pkg/catalog"
 	"github.com/LaurieRhodes/gokql/pkg/parser"
 	"github.com/LaurieRhodes/gokql/pkg/types"
 )
@@ -188,4 +196,29 @@ func (e *Engine) applyColumnEncodings(data *types.Table) (*types.Table, error) {
 		}
 	}
 	return out, nil
+}
+
+// encodeStoredRows applies tableName's Vector16 policies to rows
+// already stored (.compact with vectors=vector16), returning the new
+// rows and the columns that have the policy. An error if none has.
+func (e *Engine) encodeStoredRows(tableName string, tableDef *catalog.Table, rows []types.Row) ([]types.Row, []string, error) {
+	all, err := e.columnEncodings()
+	if err != nil {
+		return nil, nil, err
+	}
+	var cols []string
+	for _, c := range tableDef.Schema.Columns {
+		if all[tableName][c.Name] == "Vector16" {
+			cols = append(cols, c.Name)
+		}
+	}
+	if len(cols) == 0 {
+		return nil, nil, fmt.Errorf("no column of %s has encoding policy Vector16 (.alter column %s.C policy encoding type='Vector16')",
+			tableName, tableName)
+	}
+	out, err := e.applyColumnEncodings(&types.Table{Name: tableName, Schema: tableDef.Schema, Rows: rows})
+	if err != nil {
+		return nil, nil, err
+	}
+	return out.Rows, cols, nil
 }

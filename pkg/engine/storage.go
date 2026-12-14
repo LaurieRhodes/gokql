@@ -356,11 +356,21 @@ func buildProjectedSchema(tableSchema *types.Schema, columns []string) types.Sch
 // The data is written as multiple ZoneChunkSize-row chunks within a single file,
 // each chunk becoming a zone with min/max statistics for predicate pushdown.
 func (e *Engine) SaveExtent(relPath string, data *types.Table) error {
+	return e.saveExtent(relPath, data, true)
+}
+
+// saveExtent writes an extent. encode applies the table's column
+// encoding policies (column_encoding.go) to the rows: true for new
+// data, false for maintenance rewrites (.compact, merges, .delete
+// records), which store every row exactly as it was stored before.
+func (e *Engine) saveExtent(relPath string, data *types.Table, encode bool) error {
 	fullPath := filepath.Join(e.Catalog.DatabasePath(), relPath)
 
-	data, err := e.applyColumnEncodings(data)
-	if err != nil {
-		return err
+	if encode {
+		var err error
+		if data, err = e.applyColumnEncodings(data); err != nil {
+			return err
+		}
 	}
 
 	// Resolve database-wide shared-dictionary decisions once for the

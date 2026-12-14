@@ -176,8 +176,17 @@ func (e *Engine) applyCompactTable(cmd *parser.CompactTableCmd) (*types.Table, e
 	rowsDropped := totalScanned - len(allRows)
 
 	var vectorCols []string
-	if cmd.Options["vectors"] == "compact" {
+	switch cmd.Options["vectors"] {
+	case "compact":
 		if vectorCols, err = compactVectorColumns(tableDef.Schema, allRows); err != nil {
+			return nil, fmt.Errorf(".compact: vectors: %w", err)
+		}
+	case "vector16":
+		// The one way rows already stored change form: the columns'
+		// own Vector16 encoding policy applied to them, as to new
+		// writes. Lossy (about three significant digits per element)
+		// and not reversible, so it is never implied by maintenance.
+		if allRows, vectorCols, err = e.encodeStoredRows(cmd.TableName, tableDef, allRows); err != nil {
 			return nil, fmt.Errorf(".compact: vectors: %w", err)
 		}
 	}
@@ -196,7 +205,7 @@ func (e *Engine) applyCompactTable(cmd *parser.CompactTableCmd) (*types.Table, e
 	// file was playing, so those are safe to supersede below too.
 	// Wide rows (embeddings) are split into several extents so a scan
 	// can spread them across CPUs; others stay one extent.
-	newIDs, superseded, renameErrs, err := e.rewriteExtents(cmd.TableName, tableDef, snapshot, shellFiles, allRows)
+	newIDs, superseded, renameErrs, err := e.rewriteExtents(cmd.TableName, tableDef, snapshot, shellFiles, allRows, false)
 	if err != nil {
 		return nil, fmt.Errorf(".compact: %w", err)
 	}
@@ -676,15 +685,19 @@ func compactVectorColumns(schema types.Schema, rows []types.Row) ([]string, erro
 // leaves both old and new extents, never neither. renameErrs lists old
 // files that could not be superseded (their rows are then counted
 // twice until resolved).
+//
+// encode applies the table's column encoding policies: true when rows
+// are new data (.set-or-replace), false for maintenance (.compact,
+// .delete records), which keeps every value exactly as stored.
 func (e *Engine) rewriteExtents(tableName string, tableDef *catalog.Table, snapshot []catalog.ExtentEntry,
-	shellFiles []string, rows []types.Row) (newIDs []string, superseded int, renameErrs []error, err error) {
+	shellFiles []string, rows []types.Row, encode bool) (newIDs []string, superseded int, renameErrs []error, err error) {
 	per := extentRowsFor(rows)
 	for start := 0; start == 0 || start < len(rows); start += per {
 		end := start + per
 		if end > len(rows) {
 			end = len(rows)
 		}
-		id, err := e.flushBatch(tableName, tableDef, rows[start:end])
+		id, err := e.flushBatchMode(tableName, tableDef, rows[start:end], encode)
 		if err != nil {
 			return nil, 0, nil, fmt.Errorf("writing extent: %w", err)
 		}

@@ -256,7 +256,7 @@ func (e *Engine) replaceTableRows(table string, tableDef *catalog.Table, rows []
 	if err != nil {
 		return nil, 0, err
 	}
-	ids, superseded, renameErrs, err := e.rewriteExtents(table, tableDef, snapshot, shells, rows)
+	ids, superseded, renameErrs, err := e.rewriteExtents(table, tableDef, snapshot, shells, rows, true)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -347,7 +347,7 @@ func (e *Engine) applyDeleteRecords(cmd *parser.DeleteRecordsCmd) (*types.Table,
 		out.AddRow(types.Row{res, int64(deleted), int64(0)})
 		return out, nil
 	}
-	_, superseded, renameErrs, err := e.rewriteExtents(cmd.TableName, tableDef, affected, nil, kept)
+	_, superseded, renameErrs, err := e.rewriteExtents(cmd.TableName, tableDef, affected, nil, kept, false)
 	if err != nil {
 		return nil, fmt.Errorf(".delete table %s records: %w", cmd.TableName, err)
 	}

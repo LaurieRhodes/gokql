@@ -1415,8 +1415,8 @@ func parseCommand(input string) (Statement, error) {
 				opts[k] = strings.ToLower(v)
 			}
 			for k, v := range opts {
-				if k != "vectors" || v != "compact" {
-					return nil, fmt.Errorf(".compact table: unknown option %s=%s (supported: vectors=compact)", k, v)
+				if k != "vectors" || (v != "compact" && v != "vector16") {
+					return nil, fmt.Errorf(".compact table: unknown option %s=%s (supported: vectors=compact, vectors=vector16)", k, v)
 				}
 			}
 		}
