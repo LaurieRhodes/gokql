@@ -1081,6 +1081,9 @@ func parseCommand(input string) (Statement, error) {
 		return st, err
 	}
 
+	if st, ok, err := parseEncodingPolicyCommand(input); ok {
+		return st, err
+	}
 	if st, ok, err := parseUpdatePolicyCommand(input); ok {
 		return st, err
 	}

@@ -639,6 +639,8 @@ func (e *Engine) execute(stmt parser.Statement) (*types.Table, error) {
 		return e.applyDeleteRecords(s)
 	case *parser.UpdatePolicyCmd:
 		return e.applyUpdatePolicyCmd(s)
+	case *parser.EncodingPolicyCmd:
+		return e.applyEncodingPolicyCmd(s)
 	case *parser.ShowCalloutPolicyCmd:
 		return e.applyShowCalloutPolicy()
 	case *parser.ShowDatabasesCmd:

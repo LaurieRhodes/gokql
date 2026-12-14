@@ -3,6 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -19,6 +20,10 @@ func FuzzDecodeCompactVector(f *testing.F) {
 	f.Add("kql.vec32:" + "A")
 	v, _ := encodeVector([]float64{1, -2, 3.5})
 	f.Add(v)
+	f.Add("kql.vec16:")
+	f.Add("kql.vec16:AAA=")
+	v16, _ := encodeVector16([]float64{1, -2, 3.5, 1e-3})
+	f.Add(v16)
 
 	f.Fuzz(func(t *testing.T, s string) {
 		got, ok := decodeCompactVector(s)
@@ -29,8 +34,13 @@ func FuzzDecodeCompactVector(f *testing.F) {
 		if !ok {
 			return
 		}
-		// Anything that decodes must round-trip to the same bytes.
-		re, err := encodeVector(got)
+		// Anything that decodes must round-trip to the same bytes,
+		// through the encoder of its own form.
+		encode := encodeVector
+		if strings.HasPrefix(s, vector16Prefix) {
+			encode = encodeVector16
+		}
+		re, err := encode(got)
 		if err != nil {
 			t.Fatalf("re-encode failed for %q: %v", s, err)
 		}

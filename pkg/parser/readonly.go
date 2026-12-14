@@ -23,6 +23,8 @@ func IsWrite(stmt Statement) bool {
 		return IsWrite(s.Final)
 	case *UpdatePolicyCmd:
 		return s.Action != "show"
+	case *EncodingPolicyCmd:
+		return s.Action != "show"
 	case *GraphModelPolicyCmd:
 		return s.Action != "show"
 	case *HelpCmd:

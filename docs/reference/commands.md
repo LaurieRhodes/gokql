@@ -16,6 +16,8 @@ The dot-commands gokql accepts, as `.help` lists them. Commands that answer with
 | `.execute database script [with (ContinueOnErrors=true, ThrowOnErrors=true, Atomic=true)] <\| commands` | run control commands in order, one per line; Atomic: an all-append script writes nothing unless every command succeeds |
 | `.alter table T policy update @'[{...}]'` | update policy: rows appended to Source run Query (Source = the new rows) into T; IsTransactional fails the source write too; BlockDirectWrites makes the policy T's only way in |
 | `.show / .delete table T policy update` | show or remove T's update policy |
+| `.alter column T.C policy encoding type='Vector16'` | store numeric arrays written into dynamic column C as 16-bit (bfloat16) vectors: half the bytes to read in a similarity search; type='Null' resets; existing rows change at the next .compact |
+| `.show column T.C policy encoding / .show table T policy encoding` | show the encoding policy of a column, or of T's columns that have one |
 | `.show cluster policy callout` | the callout policy ("callouts" in gokql.yaml): which URIs http_request, the ai_* plugins and externaldata may reach |
 | `.show databases` | this cluster's databases: this one and those listed in gokql.yaml |
 | `.alter-merge table T (Col: Type, ...)` | add columns to an existing table; older extents read them as null |

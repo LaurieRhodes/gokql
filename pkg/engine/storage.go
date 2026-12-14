@@ -358,6 +358,11 @@ func buildProjectedSchema(tableSchema *types.Schema, columns []string) types.Sch
 func (e *Engine) SaveExtent(relPath string, data *types.Table) error {
 	fullPath := filepath.Join(e.Catalog.DatabasePath(), relPath)
 
+	data, err := e.applyColumnEncodings(data)
+	if err != nil {
+		return err
+	}
+
 	// Resolve database-wide shared-dictionary decisions once for the
 	// WHOLE extent (all chunks), against every distinct value this
 	// extent's rows contain — see shareddict.go and

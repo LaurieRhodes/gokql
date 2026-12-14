@@ -38,6 +38,13 @@ import (
 // vectorPrefix marks the compact encoding.
 const vectorPrefix = "kql.vec32:"
 
+// vector16Prefix marks the 16-bit encoding written for columns whose
+// encoding policy is Vector16 (column_encoding.go): bfloat16, the top
+// 16 bits of a float32 rounded to nearest-even, as ADX's Vector16.
+// Half the bytes of kql.vec32 to read and decode, at about three
+// significant decimal digits per element.
+const vector16Prefix = "kql.vec16:"
+
 // VectorEncoding selects what .embed-into WRITES. Reading always
 // accepts both. "compact" is the default; set "json" to write the old
 // form, for a bisect or to hand a table to something that parses the
@@ -86,10 +93,40 @@ func encodeVectorCompact(v []float64) (string, error) {
 	return sb.String(), nil
 }
 
+// encodeVector16 renders v in the 16-bit (bfloat16) form. Like
+// encodeVectorCompact it refuses non-finite values, checked after
+// rounding: a finite float32 near the top of its range rounds to
+// infinity in bfloat16.
+func encodeVector16(v []float64) (string, error) {
+	buf := make([]byte, 2*len(v))
+	for i, f := range v {
+		bits := math.Float32bits(float32(f))
+		if bits&0x7f800000 == 0x7f800000 { // NaN or Inf as float32
+			return "", fmt.Errorf("vector element %d is not finite (%v)", i, f)
+		}
+		bits += 0x7fff + (bits>>16)&1 // round to nearest, ties to even
+		h := uint16(bits >> 16)
+		if h&0x7f80 == 0x7f80 {
+			return "", fmt.Errorf("vector element %d (%v) is outside the 16-bit range", i, f)
+		}
+		binary.LittleEndian.PutUint16(buf[i*2:], h)
+	}
+	var sb strings.Builder
+	sb.Grow(len(vector16Prefix) + base64.StdEncoding.EncodedLen(len(buf)))
+	sb.WriteString(vector16Prefix)
+	sb.WriteString(base64.StdEncoding.EncodeToString(buf))
+	return sb.String(), nil
+}
+
 // decodeCompactVector decodes the compact form. ok is false for
 // anything that isn't compact, so callers can fall through to JSON.
 func decodeCompactVector(s string) ([]float64, bool) {
-	if !strings.HasPrefix(s, vectorPrefix) {
+	width := 4
+	switch {
+	case strings.HasPrefix(s, vectorPrefix):
+	case strings.HasPrefix(s, vector16Prefix):
+		width = 2
+	default:
 		return nil, false
 	}
 	// Strict() rejects non-canonical encodings, where the unused
@@ -120,16 +157,21 @@ func decodeCompactVector(s string) ([]float64, bool) {
 	}
 
 	raw, err := base64.StdEncoding.Strict().DecodeString(payload)
-	if err != nil || len(raw)%4 != 0 {
+	if err != nil || len(raw)%width != 0 {
 		// A corrupted vector must fail closed rather than decode to a
 		// shorter one: a truncated vector of the right shape would
 		// produce a plausible similarity score, which is the failure
 		// class this whole area exists to prevent.
 		return nil, false
 	}
-	out := make([]float64, len(raw)/4)
+	out := make([]float64, len(raw)/width)
 	for i := range out {
-		f := float64(math.Float32frombits(binary.LittleEndian.Uint32(raw[i*4:])))
+		var f float64
+		if width == 2 {
+			f = float64(math.Float32frombits(uint32(binary.LittleEndian.Uint16(raw[i*2:])) << 16))
+		} else {
+			f = float64(math.Float32frombits(binary.LittleEndian.Uint32(raw[i*4:])))
+		}
 		if math.IsNaN(f) || math.IsInf(f, 0) {
 			// encodeVector cannot produce these, so a non-finite value
 			// on disk means corruption. Fail closed for the same
