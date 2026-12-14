@@ -44,7 +44,7 @@ your largest chunk in tokens.
 ## Building a searchable corpus
 
 ```kql no-run
-.chunk-file "./notes/fieldwork.md" into Chunks
+.chunk-file "./notes/design-notes.md" into Chunks
 ```
 
 ```kql no-run
@@ -71,7 +71,7 @@ Its guards are deliberate:
 ## Searching
 
 ```kql no-run
-let q = embed_text("which gate alignments were measured?");
+let q = embed_text("which latency targets were agreed?");
 ChunkEmbeddings
 | extend Score = series_cosine_similarity(Embedding, q)
 | top 5 by Score desc

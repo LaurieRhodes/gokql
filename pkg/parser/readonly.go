@@ -29,7 +29,7 @@ func IsWrite(stmt Statement) bool {
 		return false
 	}
 	t := reflect.TypeOf(stmt)
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	name := t.Name()

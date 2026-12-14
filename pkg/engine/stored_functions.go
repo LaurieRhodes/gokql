@@ -31,7 +31,7 @@ package engine
 // Storage: an append-only _Functions system table (Name, Body,
 // DocString, Folder, Deleted, CreatedAt), same shape and same
 // latest-wins-by-name-via-max(CreatedAt) convention this whole
-// session's Claude-Memory schema work already established elsewhere —
+// session's memory-schema work already established elsewhere —
 // a redefinition (.create-or-alter) or a drop is a new row, never an
 // update to or deletion of an existing one. .drop function appends a
 // Deleted=true tombstone row rather than removing anything.

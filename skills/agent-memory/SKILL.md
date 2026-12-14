@@ -93,19 +93,19 @@ finding:
 
 ```kql
 .set-or-append Tasks <| datatable(Id:string, Title:string, Status:string, Priority:long, Project:string, Note:string, SessionId:string)
-  ["T-s1214a-1", "Find the source of the 1929 bearing", "open", 1, "demo", "", "s1214a"]
+  ["T-s1214a-1", "Find why /orders became slow", "open", 1, "demo", "", "s1214a"]
 ```
 
 ```kql
 .set-or-append Findings <| datatable(Id:string, Kind:string, Claim:string, Confidence:string, Lifecycle:string, Project:string, Source:string, SessionId:string)
-  ["F-s1214a-1", "finding", "The 1929 bearing comes from a compass traverse", "tested", "active", "demo", "report-1929.pdf p4", "s1214a",
-   "F-s1214a-2", "hypothesis", "The gate was laid out on the midsummer sunrise", "hypothesis", "active", "demo", "", "s1214a"]
+  ["F-s1214a-1", "finding", "/orders issues one query per order line", "tested", "active", "demo", "trace 2041, orders.go:88", "s1214a",
+   "F-s1214a-2", "hypothesis", "Batching the line queries will restore p95 latency", "hypothesis", "active", "demo", "", "s1214a"]
 ```
 
 ```kql
 .set-or-append Edges <| datatable(EdgeId:string, Src:string, Dst:string, Rel:string, Basis:string, Status:string, SessionId:string)
   ["E-s1214a-1", "F-s1214a-1", "T-s1214a-1", "about", "", "asserted", "s1214a",
-   "E-s1214a-2", "F-s1214a-2", "F-s1214a-1", "depends-on", "the sunrise test uses the bearing", "asserted", "s1214a"]
+   "E-s1214a-2", "F-s1214a-2", "F-s1214a-1", "depends-on", "the fix assumes the per-line queries cause the delay", "asserted", "s1214a"]
 ```
 
 Closing the task: read `LatestTasks() | where Id == "T-s1214a-1"`,

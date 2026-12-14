@@ -15,7 +15,7 @@ package engine
 // automatic _TimeReceived column (timereceived.go) onto tables
 // created before that feature existed -- .create table only adds it
 // going forward, never retroactively, so an already-populated table
-// (like a different model's, Kimi's, existing girsu-paper tables) had
+// (like existing production tables) had
 // no way to gain the column at all without this.
 //
 // The actual column-adding mechanics reuse catalog.CreateMergeTable

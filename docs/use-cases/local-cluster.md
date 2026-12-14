@@ -4,12 +4,12 @@
 @primary project
 
 @db catalogue
-.set-or-append Stars <| datatable(Name:string, Constellation:string, Magnitude:real)["Antares", "Scorpius", 1.06, "Aldebaran", "Taurus", 0.86, "Regulus", "Leo", 1.4, "Spica", "Virgo", 0.97]
+.set-or-append Products <| datatable(Name:string, Category:string, Price:real)["Kettle", "Kitchen", 49.0, "Toaster", "Kitchen", 39.5, "Desk lamp", "Lighting", 25.0, "Fan", "Cooling", 59.0]
 
 @db corpus
-.set-or-append Mentions <| datatable(Text:string, Line:long, Star:string)["MUL.APIN I", 12, "Antares", "MUL.APIN I", 14, "Aldebaran", "Astrolabe B", 3, "Antares", "Enuma Anu Enlil 50", 7, "Regulus"]
+.set-or-append Mentions <| datatable(Ticket:string, Line:long, Product:string)["T-1041", 12, "Kettle", "T-1041", 14, "Toaster", "T-1077", 3, "Kettle", "T-1102", 7, "Desk lamp"]
 
-.set-or-append Questions <| datatable(Id:string, Question:string, Status:string)["Q1", "Which stars do the earliest texts name most?", "open"]
+.set-or-append Questions <| datatable(Id:string, Question:string, Status:string)["Q1", "Which products do support tickets mention most?", "open"]
 -->
 
 Some data belongs in separate databases: a reference catalogue that
@@ -29,8 +29,8 @@ already know.
 
 ```
 /data/scopes/
-  catalogue/      reference data: Stars
-  corpus/         imported texts: Mentions
+  catalogue/      reference data: Products
+  corpus/         imported tickets: Mentions
   project/        working notes: Questions   <- opened by the analyst
     gokql.yaml
 ```
@@ -63,18 +63,18 @@ corpus        ReadOnly
 
 ```kql
 database("corpus").Mentions
-| summarize Mentions = count(), Texts = make_set(Text) by Star
-| join kind=inner (database("catalogue").Stars) on $left.Star == $right.Name
-| project Star, Constellation, Magnitude, Mentions, Texts
-| order by Mentions desc, Star asc
+| summarize Mentions = count(), Tickets = make_set(Ticket) by Product
+| join kind=inner (database("catalogue").Products) on $left.Product == $right.Name
+| project Product, Category, Price, Mentions, Tickets
+| order by Mentions desc, Product asc
 ```
 
 ```output
-Star       Constellation  Magnitude  Mentions  Texts
-────       ─────────────  ─────────  ────────  ─────
-Antares    Scorpius       1.06       2         ["MUL.APIN I","Astrolabe B"]
-Aldebaran  Taurus         0.86       1         ["MUL.APIN I"]
-Regulus    Leo            1.4        1         ["Enuma Anu Enlil 50"]
+Product    Category  Price  Mentions  Tickets
+───────    ────────  ─────  ────────  ───────
+Kettle     Kitchen   49     2         ["T-1041","T-1077"]
+Desk lamp  Lighting  25     1         ["T-1102"]
+Toaster    Kitchen   39.5   1         ["T-1041"]
 (3 rows)
 ```
 
@@ -84,22 +84,22 @@ answer:
 
 ```kql
 .set-or-append Answers <| database("corpus").Mentions
-| summarize Mentions = count() by Star
+| summarize Mentions = count() by Product
 | extend QuestionId = "Q1"
 ```
 
 ```kql
 Answers
-| order by Mentions desc, Star asc
-| project QuestionId, Star, Mentions
+| order by Mentions desc, Product asc
+| project QuestionId, Product, Mentions
 ```
 
 ```output
-QuestionId  Star       Mentions
-──────────  ────       ────────
-Q1          Antares    2
-Q1          Aldebaran  1
-Q1          Regulus    1
+QuestionId  Product    Mentions
+──────────  ───────    ────────
+Q1          Kettle     2
+Q1          Desk lamp  1
+Q1          Toaster    1
 (3 rows)
 ```
 

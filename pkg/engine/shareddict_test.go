@@ -137,7 +137,7 @@ func TestDictionariesTableSelfExclusion(t *testing.T) {
 }
 
 // TestDictRefEmptyStringNeverPanicsOrCorrupts guards a real, severe bug
-// found against live production data (a Claude-Memory scope's Edges
+// found against live production data (a memory database's Edges
 // table, Basis left null/empty by design for structural edges that
 // don't carry a rationale): a dict-ref-encoded column whose null rows
 // fell back to code 0 without any guarantee that code 0 was actually a

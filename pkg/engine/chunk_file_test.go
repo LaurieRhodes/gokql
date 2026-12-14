@@ -88,28 +88,3 @@ func TestChunkFileAutoSplitsOversized(t *testing.T) {
 		}
 	}
 }
-
-// TestChunkFileRealDocument runs against the actual pilot corpus file
-// used throughout this session and requires the exact known-good
-// paragraph count, plus the specific regression this feature exists
-// to fix: the table block that reproducibly broke the local embedding
-// model must now be split under the real embedding limit.
-func TestChunkFileRealDocument(t *testing.T) {
-	path := "/media/laurie/Data/Sumerian/house_of_ishbi_irra_md/academic_papers/paper6_gobekli_tepe_test/papers/paper_1h_girsu_observatory/sources/GULA_BABA_VEGA_RESEARCH_NOTES.md"
-	if _, err := os.Stat(path); err != nil {
-		t.Skip("pilot corpus file not present in this environment")
-	}
-	eng := discoverEngine(t, t.TempDir())
-	diskExec(t, eng, `.chunk-file "`+path+`" into Chunks`)
-
-	tbl := diskQuery(t, eng, `Chunks | count`)
-	total := tbl.Rows[0][0].(int64)
-	if total < 134 {
-		t.Fatalf("expected at least 134 chunks (paragraph count), got %d", total)
-	}
-
-	tbl = diskQuery(t, eng, `Chunks | extend len = strlen(Text) | summarize m = max(len)`)
-	if v := tbl.Rows[0][0].(int64); v >= 1500 {
-		t.Errorf("a chunk from the real document exceeds the practical embedding limit: %d chars", v)
-	}
-}

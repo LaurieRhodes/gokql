@@ -2,15 +2,15 @@
 
 <!-- gokql:setup
 .set-or-append Sites <| datatable(Site:string, Lon:real, Lat:real)
-  ["Girsu", 46.1, 31.43,
-   "Lagash", 46.41, 31.41,
-   "Uruk", 45.64, 31.32,
-   "Ur", 46.1, 30.96,
-   "Nippur", 45.23, 32.13]
+  ["Melbourne", 144.96, -37.81,
+   "Geelong", 144.36, -38.15,
+   "Ballarat", 143.85, -37.56,
+   "Bendigo", 144.28, -36.76,
+   "Shepparton", 145.40, -36.38]
 
 .set-or-append Regions <| datatable(Region:string, Shape:dynamic)
-  ["South", dynamic({"type": "Polygon", "coordinates": [[[45.8, 30.7], [46.8, 30.7], [46.8, 31.6], [45.8, 31.6], [45.8, 30.7]]]}),
-   "North", dynamic({"type": "Polygon", "coordinates": [[[44.8, 31.8], [45.8, 31.8], [45.8, 32.6], [44.8, 32.6], [44.8, 31.8]]]})]
+  ["South", dynamic({"type": "Polygon", "coordinates": [[[144.0, -38.5], [145.5, -38.5], [145.5, -37.3], [144.0, -37.3], [144.0, -38.5]]]}),
+   "North", dynamic({"type": "Polygon", "coordinates": [[[143.8, -37.0], [145.6, -37.0], [145.6, -36.2], [143.8, -36.2], [143.8, -37.0]]]})]
 -->
 
 gokql implements ADX's geospatial functions on the sphere, with the
@@ -24,18 +24,18 @@ distances and areas are in metres and square metres.
 
 ```kql
 Sites
-| extend KmToGirsu = round(geo_distance_2points(Lon, Lat, 46.1, 31.43) / 1000, 1)
-| where Site != "Girsu"
-| order by KmToGirsu asc
+| extend KmToMelbourne = round(geo_distance_2points(Lon, Lat, 144.96, -37.81) / 1000, 1)
+| where Site != "Melbourne"
+| order by KmToMelbourne asc
 ```
 
 ```output
-Site    Lon    Lat    KmToGirsu
-────    ────   ────   ─────────
-Lagash  46.41  31.41  29.5
-Uruk    45.64  31.32  45.4
-Ur      46.1   30.96  52.3
-Nippur  45.23  32.13  113.2
+Site        Lon     Lat     KmToMelbourne
+────        ────    ────    ─────────────
+Geelong     144.36  -38.15  64.8
+Ballarat    143.85  -37.56  101.6
+Bendigo     144.28  -36.76  131.3
+Shepparton  145.4   -36.38  163.7
 (4 rows)
 ```
 
@@ -46,13 +46,13 @@ Sites
 ```
 
 ```output
-Site    InSouth
-────    ───────
-Girsu   true
-Lagash  true
-Uruk    false
-Ur      true
-Nippur  false
+Site        InSouth
+────        ───────
+Melbourne   true
+Geelong     true
+Ballarat    false
+Bendigo     false
+Shepparton  false
 (5 rows)
 ```
 
@@ -69,16 +69,16 @@ Sites
 ```
 
 ```output
-Site    Region
-────    ──────
-Girsu   South
-Lagash  South
-Nippur  North
-Ur      South
+Site        Region
+────        ──────
+Bendigo     North
+Geelong     South
+Melbourne   South
+Shepparton  North
 (4 rows)
 ```
 
-Uruk lies in neither region and is left out; add the argument
+Ballarat lies in neither region and is left out; add the argument
 `return_unmatched = true` to keep such
 rows with an empty region (named, as here, or positionally after the
 optional radius).
@@ -96,8 +96,8 @@ Regions
 ```output
 Region  AreaKm2  PerimeterKm  Centroid
 ──────  ───────  ───────────  ────────
-South   9523     390          {"type":"Point","coordinates":[46.299999999999784,31.150253634420086]}
-North   8370     366          {"type":"Point","coordinates":[45.300000000000018,32.200397485906684]}
+South   17561    530          {"type":"Point","coordinates":[144.75000000000023,-37.900748505742492]}
+North   14294    499          {"type":"Point","coordinates":[144.69999999999996,-36.60269201904925]}
 (2 rows)
 ```
 
@@ -122,13 +122,13 @@ Sites
 ```
 
 ```output
-Site    Geohash  S2     H3
-────    ───────  ────   ────
-Girsu   tj8f     3fe0b  852c860ffffffff
-Lagash  tj94     3fe75  852c862bfffffff
-Nippur  tj8n     3fe21  852c84cbfffffff
-Ur      tj8b     3fde1  852c864ffffffff
-Uruk    tj86     3fe0f  852c86c7fffffff
+Site        Geohash  S2     H3
+────        ───────  ────   ────
+Ballarat    r1q6     6ad15  85be4597fffffff
+Bendigo     r1qw     6ad75  85be4553fffffff
+Geelong     r1nw     6ad41  85be63abfffffff
+Melbourne   r1r0     6ad65  85be6357fffffff
+Shepparton  r1x3     6ad89  85be444ffffffff
 (5 rows)
 ```
 

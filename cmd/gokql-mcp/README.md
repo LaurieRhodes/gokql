@@ -8,10 +8,10 @@ The databases come from a file in the usual `gokql.yaml` format, read with gokql
 
 ```yaml
 databases:
-  - name: girsu-paper
-    path: /media/laurie/Data/Github/Claude-Memory/scopes/girsu-paper
-  - name: odm-pendants
-    path: /media/laurie/Data/Github/Claude-Memory/scopes/odm-pendants
+  - name: memory
+    path: /home/alex/gokql/memory
+  - name: library
+    path: /home/alex/gokql/library
     readonly: true
 ```
 
@@ -47,11 +47,11 @@ Claude desktop (`~/.config/Claude/claude_desktop_config.json`, under `mcpServers
 
 ```json
 "gokql": {
-  "command": "/media/laurie/Data/Github/open-kusto/gokql-mcp",
-  "args": ["-config", "/media/laurie/Data/Github/Claude-Memory/gokql-mcp.yaml"]
+  "command": "/home/alex/bin/gokql-mcp",
+  "args": ["-config", "/home/alex/gokql/gokql-mcp.yaml"]
 }
 ```
 
 ## Tests
 
-`go test ./cmd/gokql-mcp` builds gokql from this tree and checks a write and read-back with quotes and transliteration, the refused one-bracket-per-row form, read-only entries and requests, an unknown scope, partial and total batch failure, concurrent calls, and invalid configs.
+`go test ./cmd/gokql-mcp` builds gokql from this tree and checks a write and read-back with quotes and non-ASCII text, the refused one-bracket-per-row form, read-only entries and requests, an unknown scope, partial and total batch failure, concurrent calls, and invalid configs.

@@ -49,5 +49,5 @@ Key facts for a model using gokql:
 - [Security](docs/guide/security.md)
 - [Serving over HTTP](docs/guide/serving.md)
 
-- [Agent memory](docs/skills/agent-memory.md), [research graphs](docs/use-cases/research-graphs.md), [exploratory reasoning](docs/use-cases/exploratory-reasoning.md), [local cluster](docs/use-cases/local-cluster.md); other uses: [security triage](docs/other-uses/security-triage.md), [KQL development](docs/other-uses/kql-development.md)
+- [Agent memory](docs/skills/agent-memory.md), [research graphs](docs/use-cases/research-graphs.md), [local cluster](docs/use-cases/local-cluster.md); other uses: [security triage](docs/other-uses/security-triage.md), [KQL development](docs/other-uses/kql-development.md)
 - [Development](docs/dev/README.md): architecture, building, testing

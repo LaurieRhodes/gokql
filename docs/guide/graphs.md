@@ -2,11 +2,11 @@
 
 <!-- gokql:setup
 .set-or-append Statements <| datatable(Id:string, Text:string, Label:string)
-  ["s1", "The gate faces the midsummer sunrise", "Claim",
-   "s2", "The gate is a drain outlet", "Claim",
-   "r1", "1929 survey: gate bearing 59.5 degrees", "Source",
-   "r2", "2016 survey: gate bearing 60.1 degrees", "Source",
-   "r3", "Excavation report: silt in the channel", "Source"]
+  ["s1", "The outage was caused by the config push", "Claim",
+   "s2", "The outage was caused by a failing disk", "Claim",
+   "r1", "Deploy log: config pushed at 14:02", "Source",
+   "r2", "Monitoring: errors began at 14:03 on every host", "Source",
+   "r3", "Host log: disk warning on db-2", "Source"]
 
 .set-or-append Links <| datatable(Src:string, Dst:string, Rel:string)
   ["s1", "r1", "supported_by",
@@ -31,11 +31,11 @@ Statements
 ```output
 Id    Label   Text
 ────  ─────   ────
-s1    Claim   The gate faces the midsummer sunrise
-s2    Claim   The gate is a drain outlet
-r1    Source  1929 survey: gate bearing 59.5 degrees
-r2    Source  2016 survey: gate bearing 60.1 degrees
-r3    Source  Excavation report: silt in the channel
+s1    Claim   The outage was caused by the config push
+s2    Claim   The outage was caused by a failing disk
+r1    Source  Deploy log: config pushed at 14:02
+r2    Source  Monitoring: errors began at 14:03 on every host
+r3    Source  Host log: disk warning on db-2
 (5 rows)
 ```
 
@@ -54,11 +54,11 @@ Links
 ```
 
 ```output
-Claim                                 Source
-─────                                 ──────
-The gate faces the midsummer sunrise  1929 survey: gate bearing 59.5 degrees
-The gate faces the midsummer sunrise  2016 survey: gate bearing 60.1 degrees
-The gate is a drain outlet            Excavation report: silt in the channel
+Claim                                     Source
+─────                                     ──────
+The outage was caused by a failing disk   Host log: disk warning on db-2
+The outage was caused by the config push  Deploy log: config pushed at 14:02
+The outage was caused by the config push  Monitoring: errors began at 14:03 on every host
 (3 rows)
 ```
 
@@ -80,9 +80,9 @@ Links
 ```
 
 ```output
-Source                                  Supports                              Contradicts
-──────                                  ────────                              ───────────
-2016 survey: gate bearing 60.1 degrees  The gate faces the midsummer sunrise  The gate is a drain outlet
+Source                                           Supports                                  Contradicts
+──────                                           ────────                                  ───────────
+Monitoring: errors began at 14:03 on every host  The outage was caused by the config push  The outage was caused by a failing disk
 (1 rows)
 ```
 
@@ -146,9 +146,9 @@ graph("EvidenceModel")
 ```
 
 ```output
-Claim                       Source
-─────                       ──────
-The gate is a drain outlet  2016 survey: gate bearing 60.1 degrees
+Claim                                    Source
+─────                                    ──────
+The outage was caused by a failing disk  Monitoring: errors began at 14:03 on every host
 (1 rows)
 ```
 
@@ -173,12 +173,12 @@ ORDER BY claim, source
 ```
 
 ```output
-claim                                 rel              source
-─────                                 ────             ──────
-The gate faces the midsummer sunrise  supported_by     1929 survey: gate bearing 59.5 degrees
-The gate faces the midsummer sunrise  supported_by     2016 survey: gate bearing 60.1 degrees
-The gate is a drain outlet            contradicted_by  2016 survey: gate bearing 60.1 degrees
-The gate is a drain outlet            supported_by     Excavation report: silt in the channel
+claim                                     rel              source
+─────                                     ────             ──────
+The outage was caused by a failing disk   supported_by     Host log: disk warning on db-2
+The outage was caused by a failing disk   contradicted_by  Monitoring: errors began at 14:03 on every host
+The outage was caused by the config push  supported_by     Deploy log: config pushed at 14:02
+The outage was caused by the config push  supported_by     Monitoring: errors began at 14:03 on every host
 (4 rows)
 ```
 
@@ -191,10 +191,10 @@ ORDER BY claim
 ```
 
 ```output
-claim                                 sources
-─────                                 ───────
-The gate faces the midsummer sunrise  2
-The gate is a drain outlet            1
+claim                                     sources
+─────                                     ───────
+The outage was caused by a failing disk   1
+The outage was caused by the config push  2
 (2 rows)
 ```
 

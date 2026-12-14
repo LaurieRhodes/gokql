@@ -2,17 +2,17 @@
 
 <!-- gokql:setup
 .set-or-append Claims <| datatable(Id:string, Text:string, Kind:string, Confidence:string)
-  ["C1", "The gate is aligned to the midsummer sunrise", "hypothesis", "hypothesis",
-   "C2", "The gate is a drain outlet", "hypothesis", "hypothesis",
-   "C3", "Gate bearing is 60.1 degrees", "measurement", "tested",
-   "C4", "Midsummer sunrise azimuth at the site, c. 2100 BC, is 60.4 degrees", "computation", "tested",
-   "C5", "Silt deposits fill the channel behind the gate", "observation", "tested",
-   "C6", "The gate's sill is level with the channel floor", "observation", "tested"]
+  ["C1", "The pack failed from overheating", "hypothesis", "hypothesis",
+   "C2", "The pack failed from a manufacturing defect", "hypothesis", "hypothesis",
+   "C3", "Peak cell temperature reached 61 C", "measurement", "tested",
+   "C4", "The thermal model predicts 60.4 C at full load", "computation", "tested",
+   "C5", "Separator damage is confined to one cell", "observation", "tested",
+   "C6", "The damaged cell is from production lot 7", "observation", "tested"]
 
 .set-or-append Sources <| datatable(Id:string, Citation:string)
-  ["S1", "2016 total-station survey, table 3",
-   "S2", "Excavation report 1929, p. 41",
-   "S3", "Ephemeris computation, notebook 7"]
+  ["S1", "Field logger export, unit 12",
+   "S2", "Teardown report, p. 4",
+   "S3", "Thermal model, run 7"]
 
 .set-or-append Links <| datatable(Src:string, Dst:string, Rel:string)
   ["C1", "C3", "depends-on",
@@ -42,8 +42,9 @@ while the history of every claim stays intact.
 
 ## The data
 
-Two competing hypotheses about a gate, the measurements and
-observations each depends on, and the sources those cite:
+Two competing explanations of why a battery pack failed early, the
+measurements and observations each depends on, and the sources those
+cite:
 
 ```kql
 Claims
@@ -53,12 +54,12 @@ Claims
 ```output
 Id    Kind         Text
 ────  ────         ────
-C1    hypothesis   The gate is aligned to the midsummer sunrise
-C2    hypothesis   The gate is a drain outlet
-C3    measurement  Gate bearing is 60.1 degrees
-C4    computation  Midsummer sunrise azimuth at the site, c. 2100 BC, is 60.4 degrees
-C5    observation  Silt deposits fill the channel behind the gate
-C6    observation  The gate's sill is level with the channel floor
+C1    hypothesis   The pack failed from overheating
+C2    hypothesis   The pack failed from a manufacturing defect
+C3    measurement  Peak cell temperature reached 61 C
+C4    computation  The thermal model predicts 60.4 C at full load
+C5    observation  Separator damage is confined to one cell
+C6    observation  The damaged cell is from production lot 7
 (6 rows)
 ```
 
@@ -87,13 +88,13 @@ Evidence()
 ```output
 Hypothesis  Sources
 ──────────  ───────
-C1          ["2016 total-station survey, table 3","Ephemeris computation, notebook 7"]
-C2          ["Excavation report 1929, p. 41"]
+C1          ["Field logger export, unit 12","Thermal model, run 7"]
+C2          ["Teardown report, p. 4"]
 (2 rows)
 ```
 
-`C1` rests on a survey and a computation, two independent sources;
-`C2` rests on two observations from one excavation report. The same
+`C1` rests on a logger export and a thermal model, two independent
+sources; `C2` rests on two observations from one teardown report. The same
 question in openCypher:
 
 ```kql
@@ -114,7 +115,7 @@ C2          1
 
 ## What breaks if a measurement is wrong?
 
-If the bearing in `C3` is revised, every claim upstream of it needs
+If the temperature reading in `C3` is revised, every claim upstream of it needs
 review:
 
 ```kql
@@ -125,9 +126,9 @@ Evidence()
 ```
 
 ```output
-Affected  Text                                          Hops
-────────  ────                                          ────
-C1        The gate is aligned to the midsummer sunrise  1
+Affected  Text                              Hops
+────────  ────                              ────
+C1        The pack failed from overheating  1
 (1 rows)
 ```
 
@@ -139,13 +140,13 @@ carries the conflict:
 
 ```kql
 .set-or-append Claims <| datatable(Id:string, Text:string, Kind:string, Confidence:string)
-  ["C7", "The gate's opening faces away from the channel", "observation", "tested"]
+  ["C7", "Other lot 7 cells in the fleet show no damage", "observation", "tested"]
 ```
 
 ```kql
 .set-or-append Links <| datatable(Src:string, Dst:string, Rel:string)
   ["C7", "C2", "contradicts",
-   "C7", "S1", "cites"]
+   "C7", "S2", "cites"]
 ```
 
 ```kql
@@ -156,9 +157,9 @@ Evidence()
 ```
 
 ```output
-Observation                                     Against
-───────────                                     ───────
-The gate's opening faces away from the channel  The gate is a drain outlet
+Observation                                    Against
+───────────                                    ───────
+Other lot 7 cells in the fleet show no damage  The pack failed from a manufacturing defect
 (1 rows)
 ```
 
@@ -166,7 +167,7 @@ The gate's opening faces away from the channel  The gate is a drain outlet
 
 Keeping hypotheses side by side means asking "if we assume X, what
 follows?" without deleting the alternative.
-[Exploratory reasoning](exploratory-reasoning.md) takes this further:
+The [exploratory reasoning](../skills/exploratory-reasoning.md) skill takes this further:
 alternative definitions are listed as data, every combination becomes
 a hypothesis tested by a query, and doubt about an assumption
 propagates to everything that rests on it. A variant explored and
@@ -186,6 +187,7 @@ of what was tried is part of the research.
 
 ## See also
 
-- [Exploratory reasoning](exploratory-reasoning.md): generating and testing hypothesis variants from alternative definitions
+- [Exploratory reasoning](../skills/exploratory-reasoning.md): generating and testing variants from alternative definitions
+- [Research register](../skills/research-register.md): claims whose standing is derived from independent tests
 - [Graphs](../guide/graphs.md): graph-match, graph models, GQL and openCypher in full
 - [Agent memory](../skills/agent-memory.md)

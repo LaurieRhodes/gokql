@@ -82,7 +82,7 @@ func entries(t *testing.T, out string) []entry {
 func TestWriteThenRead(t *testing.T) {
 	s := setup(t)
 	out, isErr, err := call(t, s, "bench", []string{
-		`.set-or-append Tasks <| datatable(Id:string, Title:string, N:long)["T-1", "Quote \"x\", (y); ᵈnin-ĝir₂-su", 1, "T-2", "b", 2]`,
+		`.set-or-append Tasks <| datatable(Id:string, Title:string, N:long)["T-1", "Quote \"x\", (y); ᵃZürich-ĝ-H₂O", 1, "T-2", "b", 2]`,
 		`Tasks | order by N asc`,
 	}, false)
 	if err != nil || isErr {
@@ -92,7 +92,7 @@ func TestWriteThenRead(t *testing.T) {
 	if e[0].RowsAppended == nil || *e[0].RowsAppended != 2 {
 		t.Errorf("rowsAppended should be 2: %s", out)
 	}
-	if e[1].Tables[0].Rows[0]["Title"] != `Quote "x", (y); ᵈnin-ĝir₂-su` {
+	if e[1].Tables[0].Rows[0]["Title"] != `Quote "x", (y); ᵃZürich-ĝ-H₂O` {
 		t.Errorf("title not returned exactly: %s", out)
 	}
 }

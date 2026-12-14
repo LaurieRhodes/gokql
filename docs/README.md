@@ -21,7 +21,6 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 | Page | For |
 |---|---|
 | [Research knowledge graphs](use-cases/research-graphs.md) | Claims linked to evidence, competing hypotheses, corrections that cascade |
-| [Exploratory reasoning by hand](use-cases/exploratory-reasoning.md) | Generating hypotheses from alternative definitions, testing every variant by query, propagating doubt, ranking what to check next |
 | [A local cluster](use-cases/local-cluster.md) | Specialised databases kept apart and queried together |
 
 ## Other uses

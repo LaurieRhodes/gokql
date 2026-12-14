@@ -204,7 +204,7 @@ substantial signal-processing and statistics work (FFT
 implementation, seasonal decomposition algorithms, anomaly-scoring
 heuristics), not incremental additions to something already built.
 Genuinely low priority given this project's own stated use cases
-(security log analysis, academic archaeoastronomy research) — neither
+(security log analysis, research note-keeping) — neither
 obviously needs time-series anomaly detection or seasonal forecasting
 today. Worth building only if a real, specific need for one of these
 comes up, not proactively.

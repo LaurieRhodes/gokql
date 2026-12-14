@@ -49,13 +49,13 @@ func TestLegacy(t *testing.T) {
 	dir := t.TempDir()
 	var warnings []string
 	Warn = func(s string) { warnings = append(warnings, s) }
-	os.WriteFile(filepath.Join(dir, legacyFederation), []byte(`{"cluster":"odm","aliases":[{"alias":"m","path":"/x/m"}],"callouts":[{"CalloutType":"webapi","CalloutUriRegex":".*","CanCall":true}]}`), 0o644)
+	os.WriteFile(filepath.Join(dir, legacyFederation), []byte(`{"cluster":"home","aliases":[{"alias":"m","path":"/x/m"}],"callouts":[{"CalloutType":"webapi","CalloutUriRegex":".*","CanCall":true}]}`), 0o644)
 	os.WriteFile(filepath.Join(dir, legacyServer), []byte(`{"addr":":9","dbName":"n","databases":[{"name":"d","path":"/x/d"}]}`), 0o644)
 	f, err := Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !f.Legacy || f.Cluster != "odm" || f.Databases[0].Name != "m" || f.Server.Addr != ":9" || f.Server.Name != "n" || len(f.Callouts) != 1 {
+	if !f.Legacy || f.Cluster != "home" || f.Databases[0].Name != "m" || f.Server.Addr != ":9" || f.Server.Name != "n" || len(f.Callouts) != 1 {
 		t.Fatalf("%+v", f)
 	}
 	if len(warnings) != 1 || !strings.Contains(warnings[0], "-write-config") {
@@ -66,7 +66,7 @@ func TestLegacy(t *testing.T) {
 		t.Fatal(err)
 	}
 	g, err := Parse(b)
-	if err != nil || g.Cluster != "odm" || g.Server.Databases[0].Path != "/x/d" {
+	if err != nil || g.Cluster != "home" || g.Server.Databases[0].Path != "/x/d" {
 		t.Fatalf("round trip: %v %+v\n%s", err, g, b)
 	}
 }

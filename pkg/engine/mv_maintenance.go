@@ -42,7 +42,7 @@ package engine
 // still stays correct (falls back to a full recompute of the view
 // from the source table on every write to it) but isn't yet truly
 // incremental. Every motivating real use case installed this session
-// (Kimi's 12-function library in girsu-paper) is entirely arg_max- and
+// (a 12-function library of latest-state views) is entirely arg_max- and
 // count-based, so this scope boundary doesn't limit real usage today.
 
 import (

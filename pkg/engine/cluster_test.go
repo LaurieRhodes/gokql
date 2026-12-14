@@ -7,18 +7,18 @@ import (
 	"testing"
 )
 
-// clusterScopes: a local scope (table Loc) with one alias "mstar"
+// clusterScopes: a local scope (table Loc) with one alias "archive"
 // (table Ent) and another cluster "lab" (primary scope with table Far).
 func clusterScopes(t *testing.T) (*Engine, string) {
 	t.Helper()
 	local, remote, other := t.TempDir(), t.TempDir(), t.TempDir()
-	diskExec(t, discoverEngine(t, remote), `.set-or-append Ent <| datatable(Name:string)["Enki has Kusto"]`)
+	diskExec(t, discoverEngine(t, remote), `.set-or-append Ent <| datatable(Name:string)["remote has Kusto"]`)
 	diskExec(t, discoverEngine(t, other), `.set-or-append Far <| datatable(Name:string)["far Kusto"]`)
 	diskExec(t, discoverEngine(t, local), `.set-or-append Loc <| datatable(Name:string)["local Kusto"]`)
 	cfg := map[string]interface{}{
-		"cluster":   "odm",
+		"cluster":   "home",
 		"principal": "laurie",
-		"aliases":   []map[string]string{{"alias": "mstar", "path": remote}},
+		"aliases":   []map[string]string{{"alias": "archive", "path": remote}},
 		"clusters":  []map[string]string{{"alias": "lab", "path": other}},
 	}
 	b, _ := json.Marshal(cfg)
@@ -32,21 +32,21 @@ func TestClusterQueries(t *testing.T) {
 	eng, otherDB := clusterScopes(t)
 	local := eng.localDatabaseName()
 	expectWrRows(t, eng, `union withsource=T database('*').* | order by T asc`,
-		`database("`+local+`").Loc | local Kusto`, `database("mstar").Ent | Enki has Kusto`)
-	expectWrRows(t, eng, `union withsource=T Loc, database('mstar').Ent | order by T asc`,
-		`database("`+local+`").Loc | local Kusto`, `database("mstar").Ent | Enki has Kusto`)
+		`database("`+local+`").Loc | local Kusto`, `database("archive").Ent | remote has Kusto`)
+	expectWrRows(t, eng, `union withsource=T Loc, database('archive').Ent | order by T asc`,
+		`database("`+local+`").Loc | local Kusto`, `database("archive").Ent | remote has Kusto`)
 	// Only the default database: labels stay plain.
 	expectWrRows(t, eng, `union withsource=T Loc`, `Loc | local Kusto`)
 	expectWrRows(t, eng, `find in (database('*').*) where * has 'Kusto' | project source_ | order by source_ asc`,
-		`database("`+local+`").Loc`, `database("mstar").Ent`)
-	expectWrRows(t, eng, `search in (database('mstar').E*) 'Enki' | project $table`, `database("mstar").Ent`)
-	expectWrRows(t, eng, `cluster('odm').database('mstar').Ent | count`, "1")
+		`database("`+local+`").Loc`, `database("archive").Ent`)
+	expectWrRows(t, eng, `search in (database('archive').E*) 'remote' | project $table`, `database("archive").Ent`)
+	expectWrRows(t, eng, `cluster('home').database('archive').Ent | count`, "1")
 	expectWrRows(t, eng, `cluster('lab').database('`+otherDB+`').Far | project Name`, "far Kusto")
 	expectWrRows(t, eng, `union withsource=T cluster('lab').database('*').* | project T`,
 		`cluster("lab").database("`+otherDB+`").Far`)
-	expectWrRows(t, eng, `print current_cluster_endpoint(), current_principal()`, "odm | laurie")
+	expectWrRows(t, eng, `print current_cluster_endpoint(), current_principal()`, "home | laurie")
 	expectWrRows(t, eng, `.show databases | project DatabaseName, IsCurrent, DatabaseAccessMode`,
-		local+" | true | ReadWrite", "mstar | false | ReadOnly")
+		local+" | true | ReadWrite", "archive | false | ReadOnly")
 	expectErrContains(t, eng, `cluster('nope').database('x').T`, "not listed")
 }
 
@@ -55,21 +55,21 @@ func TestClusterQueries(t *testing.T) {
 func TestMacroExpand(t *testing.T) {
 	eng, otherDB := clusterScopes(t)
 	local := eng.localDatabaseName()
-	expectWrRows(t, eng, `macro-expand entity_group [database('`+local+`'), database('mstar')] as X (`+
+	expectWrRows(t, eng, `macro-expand entity_group [database('`+local+`'), database('archive')] as X (`+
 		`union X.* | project Name, db = X.$current_database) | order by db asc`,
-		"local Kusto | "+local, "Enki has Kusto | mstar")
+		"local Kusto | "+local, "remote has Kusto | archive")
 	expectWrRows(t, eng, `let G = entity_group [cluster('lab').database('`+otherDB+`')]; `+
 		`macro-expand G as X (X.Far | project Name, e = X.$current_cluster_endpoint)`, "far Kusto | lab")
-	expectWrRows(t, eng, `let G = entity_group [database('mstar')]; macro-expand X in G (X.Ent | count)`, "1")
-	expectWrRows(t, eng, `macro-expand entity_group [database('mstar')] as X (X.Ent | count | extend e = X.$current_cluster_endpoint)`, "1 | odm")
+	expectWrRows(t, eng, `let G = entity_group [database('archive')]; macro-expand X in G (X.Ent | count)`, "1")
+	expectWrRows(t, eng, `macro-expand entity_group [database('archive')] as X (X.Ent | count | extend e = X.$current_cluster_endpoint)`, "1 | home")
 	expectWrRows(t, eng, `print s = 'macro-expand X'`, "macro-expand X")
-	expectErrContains(t, eng, `macro-expand entity_group [database('mstar'), database('mstar')] as X (X.Ent)`, "twice")
+	expectErrContains(t, eng, `macro-expand entity_group [database('archive'), database('archive')] as X (X.Ent)`, "twice")
 	expectErrContains(t, eng, `macro-expand Nope as X (X.Ent)`, "unknown entity group")
 }
 
 func TestAliasDatabase(t *testing.T) {
 	eng, otherDB := clusterScopes(t)
-	expectWrRows(t, eng, `alias database m = cluster('odm').database('mstar'); database('m').Ent | count`, "1")
+	expectWrRows(t, eng, `alias database m = cluster('home').database('archive'); database('m').Ent | count`, "1")
 	expectWrRows(t, eng, `alias database ['far db'] = cluster('lab').database('`+otherDB+`'); database("far db").Far | project Name`, "far Kusto")
 	expectErrContains(t, eng, `alias database x = 1; print 1`, "expected cluster")
 }

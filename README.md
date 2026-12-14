@@ -11,7 +11,7 @@ for **analysts and engineers** who want ADX semantics offline.
 
 ```bash
 gokql -db ./notes -e '.set-or-append Findings <| datatable(Id:string, Claim:string, Confidence:string)
-  ["F-1", "The gate faces the solstice sunrise", "tested"]'
+  ["F-1", "The nightly export holds a lock on the orders table", "tested"]'
 gokql -db ./notes -mode jsonl -e 'Findings | where Confidence == "tested"'
 ```
 

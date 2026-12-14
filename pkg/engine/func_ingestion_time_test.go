@@ -51,8 +51,8 @@ func TestIngestionTimeReturnsColumnValue(t *testing.T) {
 // TestIngestionTimeNullWhenColumnAbsent guards real ADX's own
 // documented "no datetime column in the table" case: a table with no
 // _TimeReceived column at all returns null, not an error -- verified
-// live against a real production scope table (dumuzi_scope's own
-// Findings table predates this engine's _TimeReceived feature and
+// live against a real production table (a Findings table that
+// predates this engine's _TimeReceived feature and
 // genuinely has no such column) before writing this as a synthetic
 // test, so this is a confirmed real case, not a hypothetical one.
 func TestIngestionTimeNullWhenColumnAbsent(t *testing.T) {

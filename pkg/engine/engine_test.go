@@ -771,7 +771,7 @@ func TestExtend(t *testing.T) {
 // original — so a self-referential backfill like
 // `extend X = case(X == "old", "new", X)` silently kept "old" forever,
 // with no error anywhere in the pipeline. Found live while migrating
-// real production data (a Claude-Memory scope's Findings table), not
+// real production data (a memory database's Findings table), not
 // in a synthetic test — confirmed via getschema before fixing that the
 // naive result genuinely carried two columns both named X. Pinned
 // directly to that symptom, per the follow-up request that flagged
@@ -1923,8 +1923,8 @@ func TestBareDateTimeLiteralNotArithmetic(t *testing.T) {
 // TestWindowFunctionOutsideSerializeGivesActionableError: row_number/
 // prev/next used outside serialize previously errored with the
 // generic "unsupported function", which is technically true but not
-// actionable — found live while measuring semantic-search rank on the
-// Nergal scope. The real fix isn't an engine capability gap (these
+// actionable — found live while measuring semantic-search rank on a
+// real database. The real fix isn't an engine capability gap (these
 // functions already work correctly inside serialize, matching real
 // Kusto's own requirement) — it's a better error message pointing at
 // the actual fix.

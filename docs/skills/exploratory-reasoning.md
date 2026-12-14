@@ -13,9 +13,7 @@ choices are data: every combination is generated, tested and kept, and
 when an assumption falls into doubt, the results that rested on it are
 marked stale. The skill itself is
 [skills/exploratory-reasoning](../../skills/exploratory-reasoning/SKILL.md);
-this page explains how it works. [Exploratory reasoning on a carved
-bone](../use-cases/exploratory-reasoning.md) shows the same idea worked
-through by hand, with the queries written for one puzzle.
+this page explains how it works.
 
 ## How it works
 
@@ -398,5 +396,4 @@ independent way of testing it decides whether it is validated.
 ## See also
 
 - [The skill](../../skills/exploratory-reasoning/SKILL.md) and its [setup script](../../skills/exploratory-reasoning/setup.kql)
-- [Exploratory reasoning on a carved bone](../use-cases/exploratory-reasoning.md): the method by hand, on an archaeological puzzle
 - [Research register](research-register.md): claims and independent tests

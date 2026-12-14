@@ -422,8 +422,7 @@ func TestCompactWhereCanDropAllRows(t *testing.T) {
 
 // TestCompactWhereWithLetBoundAntiJoin exercises the actual motivating
 // use case: a memory scope's "supersession, never update" convention
-// (see the nergal/baba scope skill files this pattern was validated
-// against with real data) — a corrected row is a NEW row plus a
+// (validated against real data) — a corrected row is a NEW row plus a
 // `supersedes`-typed edge to the old one, and compact's Where clause
 // can reference a let-bound anti-join table exactly the same way an
 // ordinary | where operator already can.

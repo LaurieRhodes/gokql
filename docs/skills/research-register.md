@@ -404,4 +404,4 @@ separate databases queried together with `database()` (see
 
 - [The skill](../../skills/research-register/SKILL.md) and its [setup script](../../skills/research-register/setup.kql)
 - [Agent memory](agent-memory.md): tasks and findings across sessions
-- [Research knowledge graphs](../use-cases/research-graphs.md) and [exploratory reasoning](../use-cases/exploratory-reasoning.md): the same ideas queried as graphs and generated from varied definitions
+- [Research knowledge graphs](../use-cases/research-graphs.md) and [exploratory reasoning](exploratory-reasoning.md): the same ideas queried as graphs and generated from varied definitions
