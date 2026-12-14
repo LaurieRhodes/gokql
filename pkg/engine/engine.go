@@ -1233,6 +1233,16 @@ func (e *Engine) executeQueryRaw(q *parser.Query) (*types.Table, error) {
 		return e.applyPipeline(result, q.Operators[plan.consumed:])
 	}
 
+	// Columnar filter fast path: leading where clauses evaluated on
+	// vectors, boxing only the rows that survive.
+	if preds, consumed, ok := planColumnarFilter(e, q.Operators, &tableDef.Schema); ok {
+		result, err := e.runColumnarFilter(tableDef, preds, q.Operators)
+		if err != nil {
+			return nil, err
+		}
+		return e.applyPipeline(result, q.Operators[consumed:])
+	}
+
 	// Step 2-3: pushdown-projected, zone-pruned scan — factored into
 	// scanTableProjected specifically so resolveFederatedTable
 	// (federation.go) can reuse the exact same pushdown analysis

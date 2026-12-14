@@ -448,6 +448,10 @@ func evalExpr(eng *Engine, expr parser.Expr, schema *types.Schema, row types.Row
 		if colVal == nil {
 			return false, nil
 		}
+		if e.Set != nil {
+			_, found := e.Set[fmtV(colVal)]
+			return found != e.Negated, nil
+		}
 
 		found := false
 		colStr := fmtV(colVal)

@@ -29,6 +29,8 @@ func (e *Engine) applyWhere(input *types.Table, op *parser.WhereOp) (*types.Tabl
 		return nil, fmt.Errorf("where: %w", err)
 	}
 
+	predicate = precomputeInSets(e, predicate, &input.Schema)
+
 	result := types.NewTable(input.Name, input.Schema)
 	re := newRowEvaluator(&input.Schema, input.Rows, predicate)
 

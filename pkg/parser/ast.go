@@ -994,6 +994,10 @@ type InExpr struct {
 	SubqueryText    string // Raw, unparsed tabular subquery text (e.g. "SomeTable | project Y") — real ADX's own "X in (subquery)" form, verified before adopting this shape. Set only when the content inside in(...) fails to parse as an ordinary scalar comma-list at all (see parseInExpr's own doc comment for why detection works this way, purely additively, with zero risk to any already-working case). Resolved at evaluation time via the same substituteToScalars mechanism (eval.go) toscalar() already uses — executed once per operator invocation, its first column's values for every row become an ordinary Values list, reusing the existing, working Values-based evaluation path unchanged.
 	Negated         bool   // true for "!in" / "!in~"
 	CaseInsensitive bool   // true for "in~" / "!in~"
+	// Set holds the string forms of the values when the engine has
+	// precomputed them once for an operator (case-sensitive constant
+	// lists and let-bound tables); nil means evaluate value by value.
+	Set map[string]struct{}
 }
 
 func (*InExpr) exprNode() {}
