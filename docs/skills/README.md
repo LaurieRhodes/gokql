@@ -14,6 +14,7 @@ session that the test suite runs.
 | [Research register](research-register.md) | Claims and the tests run against them; standing derived from independent ways of testing; refuted premises void the tests that assumed them; what to test next |
 | [Exploratory reasoning](exploratory-reasoning.md) | Questions whose answer depends on definitions: alternatives as data, every combination tested and kept, doubt on an assumption marking dependent results stale, a frontier of what to check next |
 | [Knowledge recall](knowledge-recall.md) | A library of versioned documents, searched by meaning (embeddings) or exact terms, every passage cited by source and lines |
+| [Serving knowledge](serving-knowledge.md) | A versioned, dated knowledge base served read-only to chatbots and applications, with stored functions as the contract and citations on every answer |
 
 All the skills share three habits, because they suit how agents work:
 

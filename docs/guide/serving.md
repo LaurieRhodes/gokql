@@ -99,5 +99,6 @@ makes the database read-only for every client, CLI included.
 
 ## See also
 
+- [Serving knowledge](../skills/serving-knowledge.md): a skill for publishing a read-only knowledge base to chatbots
 - [Getting started](../getting-started.md)
 - [CLI reference](../reference/cli.md)

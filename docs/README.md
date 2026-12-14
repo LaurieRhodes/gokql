@@ -15,6 +15,7 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 | [Research register](skills/research-register.md) | Testing claims, with standing derived from independent lines of evidence and broken premises voiding the tests that assumed them |
 | [Exploratory reasoning](skills/exploratory-reasoning.md) | Answering questions that depend on definitions, by testing every combination of alternatives and tracking which results rest on doubtful assumptions |
 | [Knowledge recall](skills/knowledge-recall.md) | Answering from a library of versioned documents by meaning or exact terms, citing source and lines |
+| [Serving knowledge](skills/serving-knowledge.md) | Publishing a versioned knowledge base read-only for chatbots and applications, and answering from it with citations |
 
 ## Use cases
 

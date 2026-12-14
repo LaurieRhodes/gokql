@@ -1,0 +1,61 @@
+// Serving knowledge: tables and stored functions for a curated,
+// read-only knowledge base.
+//
+// Articles are versioned: a change is a new row with the same Id and a
+// higher Version. Only published rows whose Effective date has passed
+// are served, so drafts and future-dated changes can be loaded early.
+// Functions in the "api" folder are the contract clients use; the rest
+// are internal. Nothing is overwritten.
+//
+// Run once on a new database, on the writable copy used for
+// maintenance; it is safe to run again. Statements are separated by
+// blank lines: gokql -db <dir> < setup.kql
+
+.create-merge table Articles (Id: string, Version: long, Title: string, Section: string, Text: string, Owner: string, Effective: datetime, Status: string, Source: string, SessionId: string)
+
+.create-or-alter function with (folder = "internal", docstring = "The latest version of each article that is published and in effect") CurrentArticles() {
+    Articles
+    | where Status in ("published", "withdrawn") and Effective <= now()
+    | summarize arg_max(Version, *) by Id
+    | where Status == "published"
+    | extend Cite = strcat(Id, " v", tostring(Version), ", ", Title, " (", Section, "), in effect from ", format_datetime(Effective, "yyyy-MM-dd"))
+}
+
+.create-or-alter function with (folder = "api", docstring = "The sections of the knowledge base and how many articles each holds") Sections() {
+    CurrentArticles()
+    | summarize Articles = count(), Titles = make_list(Title) by Section
+    | order by Section asc
+}
+
+.create-or-alter function with (folder = "api", docstring = "Articles whose title or text contains every whole term given (separated by spaces), with citations") Search(terms: string) {
+    CurrentArticles()
+    | extend T = split(terms, " "), Haystack = strcat(Title, " ", Text)
+    | mv-apply w = T to typeof(string) on (summarize Hits = countif(Haystack has w), N = count())
+    | where Hits == N
+    | order by Section asc, Id asc
+    | project Id, Title, Section, Text, Owner, Cite
+}
+
+.create-or-alter function with (folder = "api", docstring = "One article in full, with its owner and citation") Article(id: string) {
+    CurrentArticles()
+    | where Id == id
+    | project Id, Version, Title, Section, Text, Owner, Effective, Cite
+}
+
+.create-or-alter function with (folder = "api", docstring = "Articles that changed, were added or were withdrawn since the given date, with the version in effect") ChangesSince(since: datetime) {
+    Articles
+    | where Status in ("published", "withdrawn") and Effective > since and Effective <= now()
+    | summarize arg_max(Version, *) by Id
+    | project Id, Title, Section, Version, Status, Effective
+    | order by Effective desc, Id asc
+}
+
+.create-or-alter function with (folder = "internal", docstring = "Problems to fix before publishing: unknown statuses, articles without owner or source, versions written twice") ServingLint() {
+    union
+        (Articles | where Status !in ("draft", "published", "withdrawn")
+         | project Problem = strcat("status \"", Status, "\" is not draft, published or withdrawn"), Id),
+        (Articles | where Status == "published" and (isempty(Owner) or isempty(Source))
+         | project Problem = "published version has no Owner or no Source", Id),
+        (Articles | summarize N = count() by Id, Version | where N > 1
+         | project Problem = strcat("version ", tostring(Version), " written ", tostring(N), " times"), Id)
+}
