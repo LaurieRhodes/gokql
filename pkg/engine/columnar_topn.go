@@ -62,6 +62,10 @@ type simExtend struct {
 	col  string    // stored vector column
 	fn   string    // series_cosine_similarity or series_dot_product
 	q    []float64 // the constant vector
+	// Supplied magnitudes (series_cosine_similarity's optional third
+	// and fourth arguments), mapped to the stored and the constant
+	// vector; nil means computed.
+	magVec, magQ *float64
 }
 
 // planSimilarityExtend accepts a single assignment Name =
@@ -72,8 +76,32 @@ func planSimilarityExtend(eng *Engine, as []parser.Assignment, schema *types.Sch
 		return nil
 	}
 	fc, ok := as[0].Expr.(*parser.FuncCall)
-	if !ok || len(fc.Args) != 2 || (fc.Name != "series_cosine_similarity" && fc.Name != "series_dot_product") {
+	if !ok || (fc.Name != "series_cosine_similarity" && fc.Name != "series_dot_product") {
 		return nil
+	}
+	if len(fc.Args) != 2 && (fc.Name != "series_cosine_similarity" || len(fc.Args) > 4) {
+		return nil
+	}
+	// Magnitude arguments must be constants.
+	var mags [2]*float64
+	for i := 2; i < len(fc.Args); i++ {
+		arg, err := substituteToScalars(eng, fc.Args[i])
+		if err != nil {
+			return nil
+		}
+		refs := map[string]bool{}
+		collectColumnRefs(arg, refs)
+		if len(refs) > 0 {
+			return nil
+		}
+		mv, err := evalExpr(eng, arg, &types.Schema{}, types.Row{})
+		if err != nil {
+			return nil
+		}
+		if mv != nil {
+			f := types.ToFloat64(mv)
+			mags[i-2] = &f
+		}
 	}
 	for vi := 0; vi < 2; vi++ {
 		ref, ok := fc.Args[vi].(*parser.ColumnRef)
@@ -103,7 +131,7 @@ func planSimilarityExtend(eng *Engine, as []parser.Assignment, schema *types.Sch
 		if !ok {
 			return nil
 		}
-		return &simExtend{name: as[0].Name, col: ref.Name, fn: fc.Name, q: q}
+		return &simExtend{name: as[0].Name, col: ref.Name, fn: fc.Name, q: q, magVec: mags[vi], magQ: mags[1-vi]}
 	}
 	return nil
 }
@@ -195,7 +223,7 @@ func (s *simExtend) simRange(v *colVec, sel []bool, out *colVec, lo, hi int) err
 			out.f64[row], out.valid[row] = dot, true
 			continue
 		}
-		sim, err := cosineSimilarity(vec, s.q)
+		sim, err := cosineSimilarityMags(vec, s.q, s.magVec, s.magQ)
 		if err != nil {
 			return err
 		}

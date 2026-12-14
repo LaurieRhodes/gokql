@@ -113,8 +113,19 @@ func evalVectorFunc(eng *Engine, fc *parser.FuncCall, schema *types.Schema, row 
 		return string(b), true, nil
 
 	case "series_cosine_similarity":
-		if len(fc.Args) != 2 {
-			return nil, true, fmt.Errorf("series_cosine_similarity requires 2 arguments")
+		if len(fc.Args) < 2 || len(fc.Args) > 4 {
+			return nil, true, fmt.Errorf("series_cosine_similarity requires 2 to 4 arguments: series1, series2[, magnitude1[, magnitude2]]")
+		}
+		var mags [2]*float64
+		for i := 2; i < len(fc.Args); i++ {
+			mv, err := evalExpr(eng, fc.Args[i], schema, row)
+			if err != nil {
+				return nil, true, err
+			}
+			if mv != nil {
+				f := types.ToFloat64(mv)
+				mags[i-2] = &f
+			}
 		}
 		aVal, err := evalExpr(eng, fc.Args[0], schema, row)
 		if err != nil {
@@ -132,7 +143,7 @@ func evalVectorFunc(eng *Engine, fc *parser.FuncCall, schema *types.Schema, row 
 		if !ok1 || !ok2 {
 			return nil, true, nil
 		}
-		sim, err := cosineSimilarity(av, bv)
+		sim, err := cosineSimilarityMags(av, bv, mags[0], mags[1])
 		if err != nil {
 			return nil, true, err
 		}
@@ -222,6 +233,42 @@ func parseFloatArray(val types.Value) ([]float64, bool) {
 // different models, or a truncated vector, must not silently produce
 // a plausible-looking wrong number — exactly the class of failure this
 // whole project has spent itself catching elsewhere).
+// cosineSimilarityMags is cosineSimilarity with either magnitude
+// supplied by the caller, as ADX's optional magnitude1 and magnitude2
+// arguments allow: a supplied magnitude is used as given and not
+// computed, so vectors normalised at ingest can pass 1 for both and
+// cost only the dot product.
+func cosineSimilarityMags(a, b []float64, ma, mb *float64) (float64, error) {
+	if ma == nil && mb == nil {
+		return cosineSimilarity(a, b)
+	}
+	if len(a) != len(b) {
+		return 0, fmt.Errorf("series_cosine_similarity: vector length mismatch (%d vs %d) — "+
+			"likely comparing embeddings from two different models", len(a), len(b))
+	}
+	var dot, na, nb float64
+	for i := range a {
+		dot += a[i] * b[i]
+		if ma == nil {
+			na += a[i] * a[i]
+		}
+		if mb == nil {
+			nb += b[i] * b[i]
+		}
+	}
+	m1, m2 := math.Sqrt(na), math.Sqrt(nb)
+	if ma != nil {
+		m1 = *ma
+	}
+	if mb != nil {
+		m2 = *mb
+	}
+	if m1 == 0 || m2 == 0 {
+		return 0, nil
+	}
+	return dot / (m1 * m2), nil
+}
+
 func cosineSimilarity(a, b []float64) (float64, error) {
 	if len(a) != len(b) {
 		return 0, fmt.Errorf("series_cosine_similarity: vector length mismatch (%d vs %d) — "+

@@ -60,6 +60,9 @@ func TestColumnarSimilarityTopN(t *testing.T) {
 		`V | where Project == "a" | extend sim = series_cosine_similarity(Vec, qv) | top 4 by sim desc`,
 		`V | extend s = series_dot_product(Vec, qv) | sort by s desc | take 6 | project Id, s`,
 		`V | extend sim = series_cosine_similarity(Vec, qv) | top 3 by sim asc | project Id, sim`,
+		`V | extend sim = series_cosine_similarity(Vec, qv, 1.0, 1.0) | top 5 by sim desc | project Id, sim`,
+		`V | extend sim = series_cosine_similarity(qv, Vec, 2.5) | top 5 by sim desc | project Id, sim`,
+		`V | extend sim = series_cosine_similarity(Vec, qv, real(null), 3.0) | top 5 by sim desc | project Id, sim`,
 	}
 	let := `let qv = dynamic([1.0, -1.0, 0.5, 2.0]); `
 	for _, c := range cases {
