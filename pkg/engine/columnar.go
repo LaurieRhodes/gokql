@@ -89,7 +89,9 @@ func decodeColumnVec(e *Engine, tableName, colName string, arr *vortex.Array, kt
 		// codes is the point of the columnar layer. Fall back to flat
 		// decode otherwise.
 		var ok bool
-		c.dictCodes, c.dictVals, ok, err = encoding.DictStringParts(arr)
+		if c.dictCodes, c.dictVals, ok, err = e.chunkDicts.parts(arr); err == nil && !ok {
+			c.dictCodes, c.dictVals, ok, err = encoding.DictStringParts(arr)
+		}
 		if err == nil && !ok {
 			// One allocation per chunk instead of per row; value()
 			// copies the few strings that leave the chunk.

@@ -289,6 +289,10 @@ type Engine struct {
 	dictCache   map[string]*sharedDict
 	dictCacheMu sync.RWMutex
 
+	// chunkDicts memoises decoded per-extent dictionaries across the
+	// chunks of a scan (see chunk_dict.go).
+	chunkDicts *chunkDictCache
+
 	// resolvingFunctions tracks stored-function names currently being
 	// resolved in the CURRENT call chain (functions.go) — a simple
 	// stack-as-set, checked before each resolution and popped after,
@@ -316,6 +320,7 @@ func New(cat *catalog.Catalog) *Engine {
 	return &Engine{
 		Catalog:            cat,
 		dictCache:          make(map[string]*sharedDict),
+		chunkDicts:         &chunkDictCache{},
 		resolvingFunctions: make(map[string]bool),
 	}
 }
