@@ -18,6 +18,7 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 | [Exploratory reasoning](skills/exploratory-reasoning.md) | Answering questions that depend on definitions, by testing every combination of alternatives and tracking which results rest on doubtful assumptions |
 | [Knowledge recall](skills/knowledge-recall.md) | Answering from a library of versioned documents by meaning or exact terms, citing source and lines |
 | [Serving knowledge](skills/serving-knowledge.md) | Publishing a versioned knowledge base read-only for chatbots and applications, and answering from it with citations |
+| [Designing a schema](skills/designing-a-schema.md) | The patterns the skills follow, for a need none of them covers, and the [gokql skill](../skills/gokql/SKILL.md) that guides an agent to choose or design one |
 
 ## Use cases
 

@@ -116,6 +116,9 @@ supported is in [reference/support.json](reference/support.json)
   `"IsTransactional": true` rejects bad rows ([writing data](guide/writing-data.md#validating-writes-update-policies)).
 - Memory across sessions: [agent memory](skills/agent-memory.md)
   and its [skill](../skills/agent-memory/SKILL.md).
+- A schema for other work: [designing a schema](skills/designing-a-schema.md),
+  and the [gokql skill](../skills/gokql/SKILL.md) for choosing among
+  the ready-made ones.
 
 ## Further reading
 

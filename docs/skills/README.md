@@ -16,6 +16,12 @@ session that the test suite runs.
 | [Knowledge recall](knowledge-recall.md) | A library of versioned documents, searched by meaning (embeddings) or exact terms, every passage cited by source and lines |
 | [Serving knowledge](serving-knowledge.md) | A versioned, dated knowledge base served read-only to chatbots and applications, with stored functions as the contract and citations on every answer |
 
+When none fits, [designing a schema](designing-a-schema.md) sets out
+the patterns the five follow, with a worked example and how to write
+the skill that goes with a new schema. The [gokql](../../skills/gokql/SKILL.md)
+skill gives an agent the same guidance: which skill fits a need, how
+to combine them, and how to design a new one.
+
 All the skills share three habits, because they suit how agents work:
 
 - **History is kept.** A change appends a new version of a record, so
