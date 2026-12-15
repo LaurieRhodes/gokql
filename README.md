@@ -5,14 +5,17 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/LaurieRhodes/gokql.svg)](https://pkg.go.dev/github.com/LaurieRhodes/gokql)
 [![Licence: MIT](https://img.shields.io/github/license/LaurieRhodes/gokql)](LICENSE)
 
-**A local KQL engine in one binary.** gokql runs Kusto Query Language
-(the language of Azure Data Explorer, Microsoft Sentinel, Defender and
-Fabric) over a directory of columnar files on your own machine. There
-is no server, no cloud account and no network dependency.
+**A local knowledge engine for AI agents, in one binary.** gokql gives
+an agent a durable store it can query: append-only history, graphs
+over the same tables and semantic search, kept in a directory of
+columnar files on your own machine. There is no server, no cloud
+account and no network dependency.
 
-It is built first for **AI agents**, which already write KQL well and
-need somewhere durable to keep what they learn. It works just as well
-for **analysts and engineers** who want ADX semantics offline.
+The query language is KQL (Kusto Query Language), a pipeline language
+that models already write well and analysts use every day. gokql is an
+independent open-source engine, written from scratch in Go. People who
+already work in KQL can run their queries offline with it; see
+[for KQL users](#for-kql-users).
 
 ```bash
 gokql -db ./notes -e '.set-or-append Findings <| datatable(Id:string, Claim:string, Confidence:string)
@@ -30,7 +33,7 @@ gokql -db ./notes -mode jsonl -e 'Findings | where Confidence == "tested"'
 | **Truth maintenance** | Each belief kept with the reasons it is held; when a premise is withdrawn, everything that rested on it is found and flagged | the [research register](docs/skills/research-register.md), [agent memory](docs/skills/agent-memory.md) and [exploratory reasoning](docs/skills/exploratory-reasoning.md) skills |
 | **A local "cluster"** | Federation of specialised databases, each a separate folder of Vortex files, so each can be kept, shared or opened read-only on its own while one KQL query reads across them with `database()` and `cluster()` | [local cluster](docs/use-cases/local-cluster.md) |
 
-Other uses: [security data triage](docs/other-uses/security-triage.md) over exported logs, and [KQL development](docs/other-uses/kql-development.md), testing Sentinel and ADX queries offline.
+It is also a general local query engine: see [for KQL users](#for-kql-users).
 
 ## A taste
 
@@ -64,15 +67,10 @@ suite, and the output shown is what gokql prints.
 
 ## Why gokql
 
-- **The language models already write.** KQL is used daily across
-  Microsoft's security and data products and is extensively documented.
-  gokql follows Azure Data Explorer's semantics, checked against
-  Microsoft's documentation examples and against the Kusto emulator:
-  983 of the 1,042 deterministic examples in Microsoft's KQL
-  documentation give the same results; most of the rest are results ADX
-  leaves unspecified, such as row order. A query a model writes from
-  that knowledge almost always runs as written. See
-  [compatibility](docs/compatibility.md).
+- **A language models already know.** KQL is widely used and
+  extensively documented, and it has one specification, with no
+  dialects to guess between. A query a model writes from general
+  knowledge almost always runs as written.
 - **One binary, one directory.** A database is a directory of
   self-describing Vortex columnar files. Nothing to install or run
   alongside it, no catalog file to corrupt. Any number of processes can
@@ -87,16 +85,32 @@ suite, and the output shown is what gokql prints.
   million rows takes tens of milliseconds on a laptop
   ([performance](docs/performance.md)).
 - **Built for tools.** `-mode csv | tsv | json | jsonl | arrow | vortex`, errors as one
-  line on stderr, non-zero exit on failure. An HTTP mode speaks the
-  Kusto REST protocol for existing clients.
+  line on stderr, non-zero exit on failure. An HTTP mode serves queries
+  to other programs.
 - **More than queries.** Graphs (KQL `make-graph`/`graph-match`, plus
   GQL and openCypher), geospatial functions (S2, H3, geohash),
   time series, text embeddings and vector search, and HTTP and LLM
   calls behind an allow-list.
 
-## Coverage at a glance
+## For KQL users
 
-Generated from the engine by the test suite
+gokql follows Azure Data Explorer's semantics, so queries written for
+ADX, Microsoft Sentinel, Defender or Fabric run locally and offline.
+It is checked against Microsoft's documentation examples and the Kusto
+emulator: 983 of the 1,042 deterministic examples in Microsoft's KQL
+documentation give the same results, and most of the rest are results
+ADX leaves unspecified, such as row order
+([compatibility](docs/compatibility.md)).
+
+- [KQL development](docs/other-uses/kql-development.md): write and
+  test queries, functions and update policies before they reach ADX or
+  Sentinel
+- [Security data triage](docs/other-uses/security-triage.md): hunt
+  through exported sign-in logs, cloud findings and alerts
+- `gokql -serve` speaks the Kusto REST protocol, so existing Kusto
+  clients can connect ([serving](docs/guide/serving.md))
+
+Coverage, generated from the engine by the test suite
 ([reference](docs/reference/README.md)):
 
 | Area | Supported |
