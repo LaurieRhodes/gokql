@@ -17,6 +17,7 @@ Key facts for a model using gokql:
 
 - [For AI agents](docs/for-agents.md): how to run gokql, where it differs from ADX, errors and fixes
 - [Getting started](docs/getting-started.md): first database, writes, queries, output modes
+- [Quickstart: agent memory](docs/quickstart-agent-memory.md): install, MCP server, skill and first remembered fact, in one page
 - [Agent memory skill](skills/agent-memory/SKILL.md): keeping tasks, findings and corrections across sessions ([how it works](docs/skills/agent-memory.md))
 - [Research register skill](skills/research-register/SKILL.md): claims and tests, standing derived from independent lines of evidence ([how it works](docs/skills/research-register.md))
 - [Exploratory reasoning skill](skills/exploratory-reasoning/SKILL.md): alternatives for each definition as data, every combination tested, doubt propagating to dependent results ([how it works](docs/skills/exploratory-reasoning.md))
@@ -38,7 +39,6 @@ Key facts for a model using gokql:
 - [Performance](docs/performance.md): which query shapes are fast (columnar) and which fall back to the row engine
 
 ## Optional
-
 
 - [Writing data](docs/guide/writing-data.md): write commands, current state, update policies, materialized views, stored functions
 - [Storage](docs/guide/storage.md): extents, concurrency, compaction

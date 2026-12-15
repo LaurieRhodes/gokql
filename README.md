@@ -1,5 +1,10 @@
 # gokql
 
+[![CI](https://github.com/LaurieRhodes/gokql/actions/workflows/ci.yml/badge.svg)](https://github.com/LaurieRhodes/gokql/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/LaurieRhodes/gokql)](https://github.com/LaurieRhodes/gokql/releases)
+[![Go Reference](https://pkg.go.dev/badge/github.com/LaurieRhodes/gokql.svg)](https://pkg.go.dev/github.com/LaurieRhodes/gokql)
+[![Licence: MIT](https://img.shields.io/github/license/LaurieRhodes/gokql)](LICENSE)
+
 **A local KQL engine in one binary.** gokql runs Kusto Query Language
 (the language of Azure Data Explorer, Microsoft Sentinel, Defender and
 Fabric) over a directory of columnar files on your own machine. There
@@ -19,10 +24,10 @@ gokql -db ./notes -mode jsonl -e 'Findings | where Confidence == "tested"'
 
 | Use | What gokql gives you | Start here |
 |---|---|---|
-| **Agent memory** | A store an LLM reads and writes in a language it already knows: append-only history, current state by query, provenance links, semantic search | [agent memory](docs/skills/agent-memory.md) and its [skill](skills/agent-memory/SKILL.md) |
+| **Agent memory** | A store an LLM reads and writes in a language it already knows: append-only history, current state by query, provenance links, semantic search | the [quickstart](docs/quickstart-agent-memory.md), then [agent memory](docs/skills/agent-memory.md) and its [skill](skills/agent-memory/SKILL.md) |
 | **Research knowledge graphs** | Facts linked to their sources, competing hypotheses side by side, queried as graphs (KQL, GQL or openCypher) | [research graphs](docs/use-cases/research-graphs.md) and the [research register](docs/skills/research-register.md) skill |
 | **Exploratory reasoning** | Hypotheses generated from alternative definitions, tested by queries, with doubt propagating along if/then edges and a frontier of what to check next | [exploratory reasoning](docs/skills/exploratory-reasoning.md) and its [skill](skills/exploratory-reasoning/SKILL.md) |
-| **Truth maintenance** | Each belief kept with the reasons it is held; when a premise is withdrawn, everything that rested on it is found and flagged, and alternative sets of assumptions are held side by side. This is the job of a truth maintenance system, justification-based and assumption-based, done with tables, append-only history and queries | the [research register](docs/skills/research-register.md) (standing derived from evidence, tests voided when their premise fails), [agent memory](docs/skills/agent-memory.md) (findings resting on corrected ones) and [exploratory reasoning](docs/skills/exploratory-reasoning.md) (results under each set of assumptions) |
+| **Truth maintenance** | Each belief kept with the reasons it is held; when a premise is withdrawn, everything that rested on it is found and flagged | the [research register](docs/skills/research-register.md), [agent memory](docs/skills/agent-memory.md) and [exploratory reasoning](docs/skills/exploratory-reasoning.md) skills |
 | **A local "cluster"** | Federation of specialised databases, each a separate folder of Vortex files, so each can be kept, shared or opened read-only on its own while one KQL query reads across them with `database()` and `cluster()` | [local cluster](docs/use-cases/local-cluster.md) |
 
 Other uses: [security data triage](docs/other-uses/security-triage.md) over exported logs, and [KQL development](docs/other-uses/kql-development.md), testing Sentinel and ADX queries offline.
@@ -108,7 +113,7 @@ that would embed Python or R or need database drivers.
 
 ## Install
 
-gokql runs on Linux and macOS. Download `gokql` (and the optional `gokql-mcp` server) for your platform from [Releases](https://github.com/LaurieRhodes/gokql/releases), or install with Go 1.24.9 or later:
+gokql runs on Linux and macOS. On Windows, run the Linux build under WSL2 and keep databases on the Linux filesystem (in your WSL home, not under `/mnt/c`); there is no native Windows build, because gokql relies on Unix file locking. Download `gokql` (and the optional `gokql-mcp` server) for your platform from [Releases](https://github.com/LaurieRhodes/gokql/releases), or install with Go 1.24.9 or later:
 
 ```bash
 go install github.com/LaurieRhodes/gokql/cmd/gokql@latest
@@ -131,6 +136,7 @@ Then follow [getting started](docs/getting-started.md).
 
 ## Documentation
 
+- [Quickstart: agent memory](docs/quickstart-agent-memory.md): from nothing to an agent that remembers across sessions
 - [Getting started](docs/getting-started.md): first database, writes, queries, the REPL, serving
 - [Guides](docs/README.md): storage, writing data, files and external data, the local cluster, graphs, geospatial, embeddings and AI, security, HTTP serving
 - [Reference](docs/reference/README.md): every operator, function, aggregation, plugin, command and CLI flag, with support status

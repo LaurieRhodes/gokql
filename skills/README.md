@@ -25,8 +25,11 @@ cp -r skills/agent-memory ~/.claude/skills/
 Then create the database once with the skill's setup script:
 
 ```bash
-gokql -db ~/memory/myproject -discover < skills/agent-memory/setup.kql
+gokql -db ~/memory/myproject < skills/agent-memory/setup.kql
 ```
+
+The [agent memory quickstart](../docs/quickstart-agent-memory.md)
+walks through the whole path, including the MCP server.
 
 The skills work with the gokql CLI, or, preferably, with the
 [gokql MCP server](../cmd/gokql-mcp/README.md), which passes commands

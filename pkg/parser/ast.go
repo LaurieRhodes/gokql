@@ -335,8 +335,7 @@ func (*ParseWhereOp) operatorNode() {}
 // character is a delimiter, no pair_delimiter/kv_delimiter given) and
 // the "regex" mode (regex=RegexPattern) are real, documented alternate
 // forms of the same operator but are NOT implemented here; a query using
-// either gets a clear parse error, not silent mis-parsing. See
-// docs/dev/history/kql_coverage.md for the precise scope note.
+// either gets a clear parse error, not silent mis-parsing.
 type ParseKVOp struct {
 	Column        string
 	Keys          []ParseKVKey

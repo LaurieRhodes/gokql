@@ -71,12 +71,13 @@ query flows through these.
 |---|---|
 | `README.md` | First contact: what gokql is, use cases, install |
 | `docs/getting-started.md` | First session |
+| `docs/quickstart-agent-memory.md` | Install to a working agent memory, in one page |
 | `docs/guide/` | One page per capability |
 | `docs/use-cases/` | Worked scenarios |
 | `docs/reference/` | Generated and checked reference |
 | `docs/for-agents.md`, `llms.txt` | Compact guidance for language models |
 | `docs/compatibility.md` | How parity is measured, known differences |
-| `docs/dev/` | Architecture, contributing; `history/` holds old sprint logs and backlogs |
+| `docs/dev/` | Architecture, contributing |
 
 Write documentation in plain, precise English: what a thing does,
 how to use it, where it differs from ADX. Examples must run.

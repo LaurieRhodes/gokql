@@ -1,6 +1,8 @@
 # gokql documentation
 
-Start with [getting started](getting-started.md). Every KQL example in
+Start with [getting started](getting-started.md), or with the
+[agent memory quickstart](quickstart-agent-memory.md) to give an AI
+agent a memory in a few minutes. Every KQL example in
 these pages that is not marked as needing a network or your own files
 is run by the test suite (`cmd/gokql/docs_examples_test.go`), and the
 output shown is what gokql prints.
@@ -59,4 +61,3 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 ## Development
 
 - [Development](dev/README.md): architecture, building, testing, contributing
-- [History](dev/history/): the sprint logs and backlogs this documentation replaced

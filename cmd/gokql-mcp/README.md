@@ -43,7 +43,13 @@ go build -o gokql-mcp ./cmd/gokql-mcp
 | `-timeout` | `GOKQL_TIMEOUT` | 60 seconds |
 | `-maxkb` | `GOKQL_MAXKB` | 256 KB |
 
-Claude desktop (`~/.config/Claude/claude_desktop_config.json`, under `mcpServers`):
+Claude Code:
+
+```sh
+claude mcp add --transport stdio gokql -- /home/alex/bin/gokql-mcp -config /home/alex/gokql/gokql-mcp.yaml
+```
+
+Claude desktop (`~/.config/Claude/claude_desktop_config.json` on Linux, `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, under `mcpServers`):
 
 ```json
 "gokql": {
@@ -51,6 +57,8 @@ Claude desktop (`~/.config/Claude/claude_desktop_config.json`, under `mcpServers
   "args": ["-config", "/home/alex/gokql/gokql-mcp.yaml"]
 }
 ```
+
+The [agent memory quickstart](../../docs/quickstart-agent-memory.md) goes from installing to a first remembered fact.
 
 ## Tests
 

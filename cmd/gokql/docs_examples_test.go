@@ -3,7 +3,7 @@ package main
 // docs_examples_test.go — every KQL example in the documentation runs.
 //
 // In README.md, skills/*/SKILL.md and docs/ (except docs/reference,
-// which is generated, and docs/dev/history), each ```kql block runs, in file order, against
+// which is generated), each ```kql block runs, in file order, against
 // one fresh database per file, through the same path as the CLI: a
 // block that fails fails the test. A ```kql block followed directly by
 // an ```output block must print exactly that output (the CLI's default
@@ -124,7 +124,7 @@ func docFiles(t *testing.T, root string) []string {
 			return nil
 		}
 		rel, _ := filepath.Rel(root, p)
-		if info.IsDir() && (rel == filepath.Join("docs", "reference") || rel == filepath.Join("docs", "dev", "history")) {
+		if info.IsDir() && rel == filepath.Join("docs", "reference") {
 			return filepath.SkipDir
 		}
 		if !info.IsDir() && strings.HasSuffix(p, ".md") {
