@@ -240,6 +240,57 @@ Problem  Id
 (0 rows)
 ```
 
+## Decisions each domain makes
+
+The patterns leave a few choices to the schema. Make them deliberately
+and write them into the skill, because an agent will not infer them.
+
+**When things happened, and when they were recorded.**
+`_TimeReceived` is when a row reached the database, and it picks the
+current version of a record. When records describe events (an
+inspection, a repair, a payment), they are often entered late or out
+of order, so store the date the event happened in a column of its own
+and derive anything that depends on order from that column.
+
+**Withdrawing a record that others rest on.** Write the record again
+with its withdrawn status and leave its links asserted: they record
+what was believed and why, and the "what rests on" function can still
+trace from it. Derived views count only records whose status is
+valid. Retract a link only when the link itself was wrong, because it
+joined the wrong records.
+
+**Which way dependency runs.** The "what rests on" function follows
+edges from the dependent record to its basis. Relations named for the
+domain often read the other way: an inspection *found* a defect, so
+the defect rests on the inspection. Keep the natural names and add a
+function that maps each relation to a dependent and a basis, then
+traverse that. When the records come from several tables, build the
+node list with `union` and a `Kind` column.
+
+```kql no-run
+.create-or-alter function with (folder = "maintenance", docstring = "Each link as dependent and basis") DependencyEdges() {
+    LiveLinks()
+    | extend Dependent = case(Rel == "found", Dst, Rel == "closes", Src, ""),
+             Basis = case(Rel == "found", Src, Rel == "closes", Dst, "")
+    | where isnotempty(Dependent)
+    | project EdgeId, Dependent, Basis, Rel
+}
+```
+
+**A status that moves back and forth.** When a record changes state
+through events (found, repaired, found again), store the events and
+derive the state from the latest one that still counts, ordered by
+event date. Reopening is then just a new event. Decide how events on
+the same date are ordered and choose the safe reading: a defect found
+on the day it was repaired stays open.
+
+**Questions as of a date.** Give a function that depends on the date
+a parameter, such as `Overdue(asOf: datetime)`, rather than calling
+`now()` inside it: the same question can then be asked about any day,
+and an answer can be reproduced. The skill tells the agent to pass
+today's date. Decide what missing data means (an asset never
+inspected is due at once) and say so in the docstring.
+
 ## Writing the skill
 
 The schema is half of it; the other half is the `SKILL.md` that tells
@@ -258,6 +309,10 @@ an agent how to use it. The five skills share a layout worth copying:
   conclusions as facts).
 - **Before a session ends**: run the lint function and fix what it
   lists.
+
+The ready-made skills begin with a `<!-- gokql:setup ... -->` comment.
+It is for gokql's own test suite, which runs every skill's commands
+against its setup script; a skill of your own does not need it.
 
 Keep destructive maintenance out of the skill an agent works from,
 and have agents that only answer questions open the database

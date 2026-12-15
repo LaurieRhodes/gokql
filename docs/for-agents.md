@@ -76,7 +76,7 @@ defined).
 
 | Topic | In gokql |
 |---|---|
-| Ingestion time | Every row has a hidden `_TimeReceived` (not shown by `*` or `take`; name it to use it). `ingestion_time()` returns it. Do not write it yourself. |
+| Ingestion time | Every row has a hidden `_TimeReceived` (not shown by `*` or `take`; name it to use it, and counted in the `Columns` of `.show tables`). `ingestion_time()` returns it. Do not write it yourself. |
 | Strings | Never null, as in ADX: test with `isempty()`, not `isnull()`. |
 | Row order | Unspecified without `order by`, as in ADX, and may differ from ADX. Sort whenever order matters. |
 | Databases | A database is a directory, named after it. Other databases come from the directory's `gokql.yaml` and are read-only from here; `database("name").T` and `cluster("name").database("name").T` work as in ADX. |
