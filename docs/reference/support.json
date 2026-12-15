@@ -101,7 +101,7 @@
   "kind": "aggregation",
   "name": "covariancepif",
   "category": "Aggregation functions",
-  "description": "Calculates the sample covariance of two random variables expr1 and expr2 in records for which predicate evaluates to `true`.",
+  "description": "Calculates the population covariance of two random variables expr1 and expr2 in records for which predicate evaluates to `true`.",
   "url": "https://learn.microsoft.com/kusto/query/covariancepif-aggregation-function",
   "supported": true
  },
@@ -309,7 +309,7 @@
   "kind": "aggregation",
   "name": "variancepif",
   "category": "Aggregation functions",
-  "description": "Calculates the variance of expr in records for which predicate evaluates to `true`.",
+  "description": "Calculates the population variance of expr in records for which predicate evaluates to `true`.",
   "url": "https://learn.microsoft.com/kusto/query/variancepif-aggregation-function",
   "supported": true
  },
@@ -657,7 +657,7 @@
   "kind": "function",
   "name": "datetime_diff",
   "category": "DateTime/timespan functions",
-  "description": "Returns the end of the year containing the date, shifted by an offset, if provided.",
+  "description": "Calculates the number of the specified periods between two datetime values.",
   "url": "https://learn.microsoft.com/kusto/query/datetime-diff-function",
   "supported": true
  },
@@ -4411,7 +4411,7 @@
   "kind": "scalar-operator",
   "name": "!contains",
   "category": "String operators",
-  "description": "Filters a record set for data that doesn't include a case-sensitive string.",
+  "description": "Filters a record set for data that doesn't include a case-insensitive string.",
   "url": "https://learn.microsoft.com/kusto/query/not-contains-operator",
   "supported": true
  },
@@ -4619,7 +4619,7 @@
   "kind": "scalar-operator",
   "name": "hassuffix_cs",
   "category": "String operators",
-  "description": "Filters a record set for data with a case-insensitive ending string.",
+  "description": "Filters a record set for data with a case-sensitive ending string.",
   "url": "https://learn.microsoft.com/kusto/query/hassuffix-cs-operator",
   "supported": true
  },

@@ -21,7 +21,7 @@ Descriptions are the first sentence of each entry's page in Microsoft's [KQL doc
 | [covariance()](https://learn.microsoft.com/kusto/query/covariance-aggregation-function) | yes | Calculates the sample covariance of two random variables expr1 and expr2. |  |
 | [covarianceif()](https://learn.microsoft.com/kusto/query/covarianceif-aggregation-function) | yes | Calculates the sample covariance of two random variables expr1 and expr2 in records for which predicate evaluates to `true`. |  |
 | [covariancep()](https://learn.microsoft.com/kusto/query/covariancep-aggregation-function) | yes | Calculates the population covariance of two random variables expr1 and expr2. |  |
-| [covariancepif()](https://learn.microsoft.com/kusto/query/covariancepif-aggregation-function) | yes | Calculates the sample covariance of two random variables expr1 and expr2 in records for which predicate evaluates to `true`. |  |
+| [covariancepif()](https://learn.microsoft.com/kusto/query/covariancepif-aggregation-function) | yes | Calculates the population covariance of two random variables expr1 and expr2 in records for which predicate evaluates to `true`. |  |
 | [dcount()](https://learn.microsoft.com/kusto/query/dcount-aggregation-function) | yes | Calculates an estimate of the number of distinct values that are taken by a scalar expression in the summary group. |  |
 | [dcountif()](https://learn.microsoft.com/kusto/query/dcountif-aggregation-function) | yes | Estimates the number of distinct values of expr for rows in which predicate evaluates to `true`. |  |
 | [make_bag()](https://learn.microsoft.com/kusto/query/make-bag-aggregation-function) | yes | Creates a `dynamic` JSON property bag (dictionary) of all the values of expr in the group. |  |
@@ -47,7 +47,7 @@ Descriptions are the first sentence of each entry's page in Microsoft's [KQL doc
 | [variance()](https://learn.microsoft.com/kusto/query/variance-aggregation-function) | yes | Calculates the variance of expr across the group, considering the group as a sample. |  |
 | [varianceif()](https://learn.microsoft.com/kusto/query/varianceif-aggregation-function) | yes | Calculates the variance of expr in records for which predicate evaluates to `true`. |  |
 | [variancep()](https://learn.microsoft.com/kusto/query/variancep-aggregation-function) | yes | Calculates the variance of expr across the group, considering the group as a population. |  |
-| [variancepif()](https://learn.microsoft.com/kusto/query/variancepif-aggregation-function) | yes | Calculates the variance of expr in records for which predicate evaluates to `true`. |  |
+| [variancepif()](https://learn.microsoft.com/kusto/query/variancepif-aggregation-function) | yes | Calculates the population variance of expr in records for which predicate evaluates to `true`. |  |
 
 ### Binary functions
 

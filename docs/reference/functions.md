@@ -46,7 +46,7 @@ Descriptions are the first sentence of each entry's page in Microsoft's [KQL doc
 |---|---|---|---|
 | [ago()](https://learn.microsoft.com/kusto/query/ago-function) | yes | Subtracts the given timespan from the current UTC clock time. |  |
 | [datetime_add()](https://learn.microsoft.com/kusto/query/datetime-add-function) | yes | Calculates a new datetime from a specified datepart multiplied by a specified amount, added to a specified datetime. |  |
-| [datetime_diff()](https://learn.microsoft.com/kusto/query/datetime-diff-function) | yes | Returns the end of the year containing the date, shifted by an offset, if provided. |  |
+| [datetime_diff()](https://learn.microsoft.com/kusto/query/datetime-diff-function) | yes | Calculates the number of the specified periods between two datetime values. |  |
 | [datetime_local_to_utc()](https://learn.microsoft.com/kusto/query/datetime-local-to-utc-function) | yes | Converts local datetime to UTC datetime using a time-zone specification. |  |
 | [datetime_part()](https://learn.microsoft.com/kusto/query/datetime-part-function) | yes | Extracts the requested date part as an integer value. |  |
 | [datetime_utc_to_local()](https://learn.microsoft.com/kusto/query/datetime-utc-to-local-function) | yes | Converts UTC datetimgoe to local datetime using a time-zone specification. |  |

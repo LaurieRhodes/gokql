@@ -80,7 +80,7 @@ Descriptions are the first sentence of each entry's page in Microsoft's [KQL doc
 | Name | gokql | Description | Notes |
 |---|---|---|---|
 | [!=](https://learn.microsoft.com/kusto/query/not-equals-cs-operator) | yes | Filters a record set for data that doesn't match a case-sensitive string. |  |
-| [!contains](https://learn.microsoft.com/kusto/query/not-contains-operator) | yes | Filters a record set for data that doesn't include a case-sensitive string. |  |
+| [!contains](https://learn.microsoft.com/kusto/query/not-contains-operator) | yes | Filters a record set for data that doesn't include a case-insensitive string. |  |
 | [!contains_cs](https://learn.microsoft.com/kusto/query/not-contains-cs-operator) | yes | Filters a record set for data that doesn't include a case-sensitive string. |  |
 | [!endswith](https://learn.microsoft.com/kusto/query/not-endswith-operator) | yes | Filters a record set for data that excludes a case-insensitive ending string. |  |
 | [!endswith_cs](https://learn.microsoft.com/kusto/query/not-endswith-cs-operator) | yes | Filters a record set for data that doesn't contain a case-insensitive ending string. |  |
@@ -106,7 +106,7 @@ Descriptions are the first sentence of each entry's page in Microsoft's [KQL doc
 | [hasprefix](https://learn.microsoft.com/kusto/query/hasprefix-operator) | yes | Filters a record set for data with a case-insensitive starting string. |  |
 | [hasprefix_cs](https://learn.microsoft.com/kusto/query/hasprefix-cs-operator) | yes | Filters a record set for data with a case-sensitive starting string. |  |
 | [hassuffix](https://learn.microsoft.com/kusto/query/hassuffix-operator) | yes | Filters a record set for data with a case-insensitive ending string. |  |
-| [hassuffix_cs](https://learn.microsoft.com/kusto/query/hassuffix-cs-operator) | yes | Filters a record set for data with a case-insensitive ending string. |  |
+| [hassuffix_cs](https://learn.microsoft.com/kusto/query/hassuffix-cs-operator) | yes | Filters a record set for data with a case-sensitive ending string. |  |
 | [matches regex](https://learn.microsoft.com/kusto/query/matches-regex-operator) | yes | Filters a record set based on a case-sensitive regular expression value. |  |
 | [startswith](https://learn.microsoft.com/kusto/query/startswith-operator) | yes | Filters a record set for data with a case-insensitive string starting sequence. |  |
 | [startswith_cs](https://learn.microsoft.com/kusto/query/startswith-cs-operator) | yes | Filters a record set for data with a case-sensitive string starting sequence. |  |
