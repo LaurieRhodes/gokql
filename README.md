@@ -92,6 +92,36 @@ suite, and the output shown is what gokql prints.
   time series, text embeddings and vector search, and HTTP and LLM
   calls behind an allow-list.
 
+## Why not SQL?
+
+SQL is the obvious choice, and for many jobs the right one. gokql uses
+KQL for four reasons that matter when the author of the query is a
+model.
+
+- **One specification.** SQL's analytical features (JSON, time
+  series, graphs, vectors) differ from engine to engine in name and
+  behaviour, so a model has to guess the dialect and is often wrong.
+  KQL has one published specification, and gokql follows it, so a
+  query written from general knowledge runs as written.
+- **Queries are built a step at a time.** A KQL query is a pipeline:
+  each line takes a table and returns a table. An agent can add one
+  step, run it, look at the result and add the next, and a person can
+  read the finished query from top to bottom. Several SQL engines have
+  added a pipe syntax for the same reason.
+- **A query cannot change data.** KQL has no `UPDATE` or `DELETE`.
+  Writes are separate commands that append, which is what a store with
+  history needs, and a read-only session cannot be talked into
+  changing anything.
+- **The analytical vocabulary is in the language.** Time series,
+  graph matching, text parsing, pattern mining and geospatial
+  functions are core operators and functions, with no extensions to
+  install or choose between.
+
+SQL engines are better at other things: transactions, updating rows
+in place, recursive queries, joins on arbitrary conditions, and being
+installed everywhere already. If your work is mostly those, or you
+want the fastest analytics over Parquet files, use SQLite or DuckDB.
+
 ## For KQL users
 
 gokql follows Azure Data Explorer's semantics, so queries written for
