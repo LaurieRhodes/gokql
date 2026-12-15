@@ -58,9 +58,12 @@ Separate statements with a blank line. Within a statement, a new line
 continues it when:
 
 - the statement so far has an unclosed bracket, string or
-  ```` ``` ```` block, or ends with `|`, `,` or `;`; or
+  ```` ``` ```` block, or ends with `|`, `,` or `;` (a `//` comment
+  after it does not count); or
 - the line, after leading spaces, starts with `|`, `[`, `(`, `,`, `)`,
-  `]` or `}`.
+  `]` or `}`, or with a word that no statement can begin with: `by`,
+  `on`, `and`, `or`, `with`, `asc`, `desc`, `nulls`, `from`, `to`,
+  `step`, `kind` or `hint`.
 
 Any other line starts a new statement. A statement that begins with
 `#crp` lines (client request properties, used for GQL and openCypher)
