@@ -28,6 +28,9 @@ pub struct GraphView {
     heat: f32,
     pan: Vec2,
     zoom: f32,
+    /// How much wider than tall the layout is drawn, so that it fills a
+    /// wide panel and the names, which run sideways, have room.
+    stretch: f32,
     dragging: Option<usize>,
     /// Set once the person pans, zooms or drags; until then the view
     /// keeps the whole graph in sight.
@@ -80,8 +83,13 @@ impl GraphView {
         self.heat = 1.0;
         self.pan = Vec2::ZERO;
         self.zoom = 1.0;
+        self.stretch = 1.0;
         self.dragging = None;
         self.moved = false;
+    }
+
+    fn scale(&self) -> Vec2 {
+        vec2(self.zoom * self.stretch, self.zoom)
     }
 
     /// One step of a force-directed layout: nodes repel, edges pull.
@@ -185,27 +193,30 @@ impl GraphView {
                 hi = hi.max(n.pos);
             }
             let size = (hi - lo).max(vec2(1.0, 1.0));
-            self.zoom = ((rect.width() - 160.0) / size.x).min((rect.height() - 70.0) / size.y).clamp(0.1, 2.6);
-            self.pan = -(lo + hi) * 0.5 * self.zoom;
+            let room = vec2(rect.width() - 240.0, rect.height() - 70.0).max(vec2(60.0, 60.0));
+            self.stretch = ((room.x / size.x) / (room.y / size.y)).clamp(1.0, 2.4);
+            self.zoom = (room.x / (size.x * self.stretch)).min(room.y / size.y).clamp(0.1, 2.6);
+            self.pan = -(lo + hi) * 0.5 * self.scale();
         }
 
         // Scroll zooms about the pointer; dragging moves a node or the view.
         let centre = rect.center().to_vec2() + self.pan;
-        let to_screen = |p: Vec2, zoom: f32, centre: Vec2| -> Pos2 { (centre + p * zoom).to_pos2() };
+        let to_screen = |p: Vec2, scale: Vec2, centre: Vec2| -> Pos2 { (centre + p * scale).to_pos2() };
         if let Some(pointer) = resp.hover_pos() {
             let scroll = ui.input(|i| i.smooth_scroll_delta.y);
             if scroll != 0.0 {
                 let factor = (scroll * 0.004).exp();
                 let new_zoom = (self.zoom * factor).clamp(0.1, 6.0);
-                let world = (pointer.to_vec2() - centre) / self.zoom;
-                self.pan += world * (self.zoom - new_zoom);
+                let world = (pointer.to_vec2() - centre) / self.scale();
+                let before = self.scale();
                 self.zoom = new_zoom;
+                self.pan += world * (before - self.scale());
                 self.moved = true;
             }
         }
         let centre = rect.center().to_vec2() + self.pan;
         let radius = |n: &Node| 5.0 + ((n.ins + n.outs) as f32).sqrt() * 1.8;
-        let hovered = resp.hover_pos().and_then(|p| self.nodes.iter().position(|n| to_screen(n.pos, self.zoom, centre).distance(p) <= radius(n) + 3.0));
+        let hovered = resp.hover_pos().and_then(|p| self.nodes.iter().position(|n| to_screen(n.pos, self.scale(), centre).distance(p) <= radius(n) + 3.0));
         if resp.drag_started() {
             self.dragging = hovered;
         }
@@ -213,7 +224,8 @@ impl GraphView {
             self.moved = true;
             match self.dragging {
                 Some(i) => {
-                    self.nodes[i].pos += resp.drag_delta() / self.zoom;
+                    let scale = self.scale();
+                    self.nodes[i].pos += resp.drag_delta() / scale;
                     self.heat = self.heat.max(0.15);
                 }
                 None => self.pan += resp.drag_delta(),
@@ -224,10 +236,49 @@ impl GraphView {
         }
         let focus = self.dragging.or(hovered);
 
+        let show_names = self.nodes.len() <= 150 || self.zoom > 1.6;
+        // Where each node's neighbours lie, on screen, so that its name can
+        // be written on the side away from them.
+        let mut toward = vec![Vec2::ZERO; self.nodes.len()];
+        for &(a, b, _) in &self.edges {
+            if a != b {
+                let d = (to_screen(self.nodes[b].pos, self.scale(), centre) - to_screen(self.nodes[a].pos, self.scale(), centre)).normalized();
+                toward[a] += d;
+                toward[b] -= d;
+            }
+        }
+        // Where each name goes, worked out first so that edge labels can
+        // keep clear of the names.
+        let names: Vec<Option<(Pos2, Align2, egui::Rect)>> = self
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                if !(show_names || focus == Some(i)) {
+                    return None;
+                }
+                let p = to_screen(n.pos, self.scale(), centre);
+                let (v, gap) = (toward[i], radius(n) + 4.0);
+                let degree = (n.ins + n.outs) as f32;
+                let (offset, align) = if degree >= 3.0 && v.length() < degree * 0.5 {
+                    // Neighbours all round: above the node.
+                    (vec2(0.0, -gap), Align2::CENTER_BOTTOM)
+                } else if v.y.abs() > v.x.abs() * 2.0 {
+                    if v.y > 0.0 { (vec2(0.0, -gap), Align2::CENTER_BOTTOM) } else { (vec2(0.0, gap), Align2::CENTER_TOP) }
+                } else if v.x > 0.0 {
+                    (vec2(-gap, 0.0), Align2::RIGHT_CENTER)
+                } else {
+                    (vec2(gap, 0.0), Align2::LEFT_CENTER)
+                };
+                let size = painter.layout_no_wrap(n.name.clone(), FontId::proportional(11.5), t.ink).size();
+                Some((p + offset, align, align.anchor_size(p + offset, size)))
+            })
+            .collect();
+
         let dim = t.ink3.gamma_multiply(0.55);
         let show_edge_labels = self.label.is_some() && self.edges.len() <= 80;
         for &(a, b, ref label) in &self.edges {
-            let (pa, pb) = (to_screen(self.nodes[a].pos, self.zoom, centre), to_screen(self.nodes[b].pos, self.zoom, centre));
+            let (pa, pb) = (to_screen(self.nodes[a].pos, self.scale(), centre), to_screen(self.nodes[b].pos, self.scale(), centre));
             let lit = focus.is_some_and(|f| f == a || f == b);
             let stroke = Stroke::new(if lit { 1.8 } else { 1.1 }, if lit { t.accent } else { dim });
             if a == b {
@@ -241,20 +292,26 @@ impl GraphView {
             painter.add(egui::Shape::convex_polygon(vec![tip, tip - dir * 8.0 + side * 3.5, tip - dir * 8.0 - side * 3.5], stroke.color, Stroke::NONE));
             if (show_edge_labels || lit) && !label.is_empty() {
                 let mid = pa + (pb - pa) * 0.5;
-                painter.text(mid, Align2::CENTER_CENTER, label, FontId::proportional(10.5), if lit { t.ink } else { t.ink2 });
+                let galley = painter.layout_no_wrap(label.clone(), FontId::proportional(10.5), if lit { t.ink } else { t.ink2 });
+                let place = Align2::CENTER_CENTER.anchor_size(mid, galley.size());
+                // A label that would run into a name is left out; hovering
+                // either end of the edge shows it.
+                if lit || !names.iter().flatten().any(|(_, _, r)| r.expand(2.0).intersects(place)) {
+                    painter.rect_filled(place.expand2(vec2(2.0, 0.0)), 2.0, t.surface);
+                    painter.galley(place.min, galley, t.ink2);
+                }
             }
         }
-        let show_names = self.nodes.len() <= 150 || self.zoom > 1.6;
         for (i, n) in self.nodes.iter().enumerate() {
-            let p = to_screen(n.pos, self.zoom, centre);
+            let p = to_screen(n.pos, self.scale(), centre);
             if !rect.expand(40.0).contains(p) {
                 continue;
             }
             // Colour says what kind of node it is in this result.
             let fill = if n.ins == 0 { t.series(0) } else if n.outs == 0 { t.series(1) } else { t.series(2) };
             painter.circle(p, radius(n), fill, Stroke::new(if focus == Some(i) { 2.5 } else { 1.5 }, if focus == Some(i) { t.ink } else { t.surface }));
-            if show_names || focus == Some(i) {
-                painter.text(p + vec2(radius(n) + 4.0, 0.0), Align2::LEFT_CENTER, &n.name, FontId::proportional(11.5), t.ink);
+            if let Some((at, align, _)) = names[i] {
+                painter.text(at, align, &n.name, FontId::proportional(11.5), t.ink);
             }
         }
 

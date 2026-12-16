@@ -33,6 +33,13 @@ gokql -db ./notes -mode jsonl -e 'Findings | where Confidence == "tested"'
 | **Truth maintenance** | Each belief kept with the reasons it is held; when a premise is withdrawn, everything that rested on it is found and flagged | the [research register](docs/skills/research-register.md), [agent memory](docs/skills/agent-memory.md) and [exploratory reasoning](docs/skills/exploratory-reasoning.md) skills |
 | **A local "cluster"** | Federation of specialised databases, each a separate folder of Vortex files, so each can be kept, shared or opened read-only on its own while one KQL query reads across them with `database()` and `cluster()` | [local cluster](docs/use-cases/local-cluster.md) |
 
+![A slowdown, three competing explanations and the evidence for and against each, drawn as a graph from a five-line query](ui/docs/images/notes-graph.png)
+
+*Claims, competing explanations and their evidence, queried as a graph.
+The window is [gokql-ui](ui/README.md), an optional separate program
+for looking at a database by hand; agents and scripts use the `gokql`
+binary alone.*
+
 It is also a general local query engine: see [for KQL users](#for-kql-users).
 
 ## A taste
