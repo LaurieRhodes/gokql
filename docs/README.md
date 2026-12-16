@@ -53,6 +53,7 @@ Ready-made skills an agent loads and follows, each with a page explaining how it
 
 - [Command line](reference/cli.md): every `gokql` flag and output mode
 - [Configuration](reference/configuration.md): every `gokql.yaml` setting
+- [Desktop window](../ui/README.md): `gokql-ui`, a separate program for browsing a database and running queries by hand
 - [MCP server](../cmd/gokql-mcp/README.md): `gokql-mcp`, its flags, scope list and the `gokql_query` tool
 - [Reference index](reference/README.md): operators, functions, aggregations, plugins and commands, generated from the engine
 - [Compatibility with ADX](compatibility.md)

@@ -7,6 +7,10 @@ those of the release tag.
 
 ### Added
 
+- `gokql-ui` (in `ui/`), an optional desktop window for browsing a
+  database, running queries and seeing charts, graphs and reports. It
+  is a separate program that runs the `gokql` binary; nothing listens
+  on a port.
 - Skills for AI agents, each with a setup script and a page explaining
   how it works: agent memory, research register, exploratory
   reasoning, knowledge recall and serving knowledge.

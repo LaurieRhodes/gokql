@@ -186,6 +186,7 @@ Then follow [getting started](docs/getting-started.md).
 - [Reference](docs/reference/README.md): every operator, function, aggregation, plugin, command and CLI flag, with support status
 - [Compatibility with ADX](docs/compatibility.md): how parity is checked and where gokql differs
 - [Performance](docs/performance.md): loading and query times over ten million rows
+- [Desktop window](ui/README.md): `gokql-ui`, an optional separate program for a person to browse a database, run queries and see charts, with no server and no network
 - [For AI agents](docs/for-agents.md): the compact rules an LLM needs to use gokql well ([llms.txt](llms.txt))
 - [Development](docs/dev/README.md): architecture, building, testing, contributing
 

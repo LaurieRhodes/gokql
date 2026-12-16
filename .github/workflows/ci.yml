@@ -69,3 +69,20 @@ jobs:
       # changing pkg/catalog paging (see AGENTS.md).
       - name: Run tests
         run: go test ./... -race -count=1 -timeout 900s -skip TestPagePoolStress
+
+  ui:
+    name: Desktop window (ui/)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked

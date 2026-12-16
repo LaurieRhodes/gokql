@@ -23,6 +23,8 @@ go.work.sum
 
 # Built binary
 /gokql
+/ui/target
+/ui/shots
 /gokql-mcp
 /okql
 

@@ -46,3 +46,33 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+  # The desktop window is a separate Rust program (ui/). It is attached
+  # after the Go binaries so that a failure here leaves the release itself
+  # intact. Linux amd64 only: the one platform it has been run on.
+  ui:
+    name: Build gokql-ui
+    needs: release
+    # An older Ubuntu, so the binary runs against older glibc versions too.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        working-directory: ui
+        run: cargo test --locked
+
+      - name: Build
+        working-directory: ui
+        run: |
+          cargo build --release --locked
+          mkdir -p ../dist
+          cp target/release/gokql-ui ../dist/gokql-ui-linux-amd64
+          cd ../dist && sha256sum gokql-ui-linux-amd64 > gokql-ui-checksums.txt
+
+      - name: Attach the binary to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
